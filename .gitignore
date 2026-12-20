@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Large uncompressed datasets (compressed .arff.gz is tracked instead)
+*.arff

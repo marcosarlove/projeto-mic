@@ -1,0 +1,317 @@
+﻿INSTITUTO SUPERIOR DE ADMINISTRAÇÃO E FINANÇAS
+
+
+
+CURSO DE INFORMÁTICA DE GESTÃO FINANCEIRA
+
+
+PRÉ-PROJECTO DE INVESTIGAÇÃO CIENTÍFICA
+
+
+O IMPACTO DO MACHINE LEARNING NA REDUÇÃO DE FALSOS POSITIVOS EM SISTEMAS DE DETECÇÃO DE FRAUDES BANCÁRIAS
+
+
+
+
+
+
+Prof.ª Dácia Joaquim
+
+
+
+Luanda, 2026
+INSTITUTO SUPERIOR DE ADMINISTRAÇÃO E FINANÇAS
+
+
+CURSO DE INFORMÁTICA DE GESTÃO FINANCEIRA
+
+PRÉ-PROJECTO DE INVESTIGAÇÃO CIENTÍFICA
+
+O IMPACTO DO MACHINE LEARNING NA REDUÇÃO DE FALSOS POSITIVOS EM SISTEMAS DE DETECÇÃO DE FRAUDES BANCÁRIAS
+
+
+INTEGRANTES DO GRUPO
+N°	Nome do Estudante	Percentagem de Participação	Nota da Defesa	Nota Final
+260858	Aida Liula Misasso	100.00%		
+261556	Dallton Kayumba Kamalata	100.00%		
+260576	Dorivaldo Domingos Bravo	100.00%		
+262376	Estanislau Gárcia Saculembe	100.00%		
+260441	Marcos Santos Queta	100.00%		
+262061	Mónica Graça Capenda	100.00%		
+Classificação Total	
+
+Grupo n° 7
+Turma: T3
+
+
+
+Luanda, 2026
+DEDICATÓRIA
+
+Dedicamos este trabalho a Deus, por ser essencial em nossa vida, autor do nosso destino, nosso guia, socorro presente nas horas de angústia.
+LISTA DE SIGLAS E ABREVIATURAS
+
+AI / IA - Inteligência Artificial (Artificial Intelligence)
+BAI - Banco Angolano de Investimentos
+BIR - Banco de Investimento Rural
+BNA - Banco Nacional de Angola
+BPC - Banco de Poupança e Crédito
+CSL - Cost-Sensitive Learning (Aprendizagem Sensível ao Custo)
+EMIS - Empresa Interbancária de Serviços
+FN - Falso Negativo (False Negative)
+FP - Falso Positivo (False Positive)
+FPR - Taxa de Falsos Positivos (False Positive Rate)
+ML - Machine Learning (Aprendizagem Automática)
+ROC-AUC - Receiver Operating Characteristic - Area Under Curve
+SAS - Statistical Analysis System (Motor de Regras Bancárias)
+SBA - Standard Bank de Angola
+TN - Verdadeiro Negativo (True Negative)
+TP - Verdadeiro Positivo (True Positive)
+XAI - Explainable Artificial Intelligence (IA Explicável)
+XGBoost - Extreme Gradient Boosting
+ÍNDICE DE ASSUNTOS
+DEDICATÓRIA	II
+LISTA DE SIGLAS E ABREVIATURAS	III
+INTRODUÇÃO	5
+I. FUNDAMENTAÇÃO TEÓRICA	9
+1.1 Sistemas Baseados em Regras	9
+1.2 O Fenómeno da Fadiga de Alertas em Departamentos de Conformidade	10
+1.3 A Assimetria Transacional e a Génese dos Falsos Positivos	11
+1.4 O Machine Learning e Técnicas de Ensemble na Otimização da Deteção	12
+II. METODOLOGIA	13
+2.1 Tipo e Abordagem de Pesquisa	13
+2.2 Universo, Delimitação e Amostra do Estudo	14
+2.3 Instrumentos e Fontes de Recolha de Dados	15
+2.4 Ambiente Computacional e Arquitetura Experimental	16
+2.5 Procedimentos Metodológicos e Modelação Técnica	17
+2.6 Tratamento e Análise dos Dados	19
+2.7 Limitações e Considerações Éticas	20
+REFERÊNCIAS BIBLIOGRÁFICAS	22
+APÊNDICE A – CRONOGRAMA DE ATIVIDADES	25
+APÊNDICE B – ORÇAMENTO DA REALIZAÇÃO DA PESQUISA	26
+
+
+
+INTRODUÇÃO
+
+1. Contextualização da Investigação
+A digitalização acelerada dos serviços bancários e pagamentos móveis em Angola expandiu a inclusão financeira, mas intensificou as fraudes transacionais no setor. Dados do Banco Angolano de Investimentos revelam que as perdas por fraude e risco operacional saltaram de 727 milhões de Kwanzas em 2024 para 10,8 mil milhões em 2025, exigindo recalibrações de emergência no motor SAS para conter alertas pendentes. Paralelamente, o Banco de Poupança e Crédito reportou dezenas de milhões em prejuízos por transferências indevidas e clonagem de cartões entre 2021 e 2023.
+
+Esse cenário expõe os limites dos sistemas tradicionais baseados em regras estáticas. Ao enrijecer os critérios de bloqueio, os bancos elevam os falsos positivos, gerando atrito para clientes legítimos e sobrecarga operacional. Conforme a Política de Compliance do Banco de Investimento Rural, a triagem documental dessas transações é uma obrigação regulatória mandatória. Para mitigar esse gargalo, operadores como o Standard Bank de Angola têm priorizado a transição para soluções baseadas em Inteligência Artificial.
+
+2. Formulação do Problema Científico
+Para travar fraudes, os sistemas dos bancos usam regras fixas que disparam alertas a qualquer comportamento fora do padrão. O problema é que a maioria desses alertas são transações normais de clientes inocentes (falsos positivos). Isso cria dois problemas graves: irrita o cliente com bloqueios indevidos e afoga a equipa de conformidade do banco numa montanha de alertas manuais, o que ironicamente facilita a passagem de fraudes reais.
+3. Pergunta de Partida
+De que forma o Machine Learning pode reduzir os falsos positivos nos sistemas de detecção de fraudes bancárias, sem deixar o banco desprotegido contra fraudes reais?
+
+4. Hipótese de Investigação
+A utilização de modelos de Machine Learning reduz consideravelmente o bloqueio de transações legítimas (falsos positivos) quando comparada aos sistemas de regras fixas, mantendo a capacidade de identificar fraudes verdadeiras.
+
+5. Delimitação do Tema
+A pesquisa delimita-se à dinâmica de pagamentos eletrónicos no sistema bancário angolano, estruturando-se em três eixos:
+Temático: Aplicação de algoritmos supervisionados e de deteção de anomalias em Machine Learning para mitigação de falsos positivos em monitoramento de transações, excluindo fraudes de balcão e de crédito. 
+Espacial: Instituições bancárias operantes em Angola sob o enquadramento regulatório do Banco Nacional de Angola. 
+Temporal: O período de 2021 a 2026, caracterizado pela expansão acelerada dos canais digitais e pagamentos instantâneos locais.
+
+6. Justificação e Relevância da Investigação
+A expansão dos pagamentos digitais em Angola evidenciou a ineficiência de motores de monitorização baseados estritamente em regras estáticas, cujas taxas elevadas de alertas falsos geram custos operacionais com triagem manual, atrito comercial e bloqueios indevidos a clientes legítimos. Investigar a aplicação de Machine Learning nesse contexto justifica-se pela necessidade de modernizar a arquitetura de prevenção à fraude, equilibrando acurácia diagnóstica e fluidez transacional.
+
+No plano prático e económico, a investigação demonstra caminhos para reduzir o ônus das horas de análise humana improdutiva e proteger a experiência dos utilizadores bancários. Institucionalmente, apoia o cumprimento tempestivo dos deveres regulatórios de conformidade e reporte impostos pelo Banco Nacional de Angola (BNA). No plano científico, o trabalho colmata uma lacuna substantiva na literatura internacional, predominantemente voltada a economias desenvolvidas, ao avaliar o desempenho de algoritmos sob as características transacionais e a infraestrutura específicas do mercado bancário angolano.
+
+
+7. Objectivos da Investigação
+Objectivo Geral:
+Analisar como o Machine Learning reduz os falsos positivos nos sistemas de detecção de fraudes bancárias.
+
+Objectivos Específicos:
+1. Compreender o funcionamento dos sistemas tradicionais no setor bancário;
+2. Identificar os fatores que provocam os falsos positivos na rotina de análise dos bancos;
+3. Identificar as principais técnicas de Machine Learning para detecção de fraudes;
+4. Testar um modelo experimental que compara o Machine Learning às regras tradicionais;
+
+8. Contributo e Originalidade da Investigação
+O contributo principal desta investigação reside na integração articulada entre a formulação teórica de algoritmos de Machine Learning e os constrangimentos operacionais reais do setor bancário em Angola. A originalidade manifesta-se em deslocar o foco investigativo habitual  para o problema crítico da geração de falsos alarmes e da consequente fadiga de alertas enfrentada pelas equipas locais de conformidade. Ao examinar a literatura internacional recente e cruzá-la com as perdas e relatórios do mercado nacional, o trabalho fornece subsídios científicos concretos para a transição dos sistemas legados em direção a arquiteturas preditivas adaptativas.
+I. FUNDAMENTAÇÃO TEÓRICA
+
+1.1 Sistemas Baseados em Regras
+A infraestrutura tradicional de prevenção à fraude em instituições financeiras apoia-se historicamente em motores de regras estáticas (rule-based systems). Como mostram Shah e Makwana (2023), esses sistemas operam através de condições determinísticas formuladas por peritos humanos para sinalizar transações anómalas. Contudo, os autores salientam que essa abordagem sofre de limitações intrínsecas, na medida em que os sistemas "são apenas tão bons quanto aquilo que foi previamente definido" (Shah & Makwana, 2023, p. 1), revelando baixa capacidade de resposta perante novos esquemas de burla.
+
+No mesmo sentido, Ibrahim et al. (2025) explicam que a construção de motores de regras exige a parametrização manual de limiares para cada variável transacional. Quando a instituição atinge fluxos elevados de operações diárias, a manutenção e a revisão contínua dessas regras tornam-se insustentáveis do ponto de vista do consumo de tempo e de capacidade de processamento (Ibrahim et al., 2025).
+
+A degradação desses controlos é acelerada pela constante mutação das estratégias fraudulentas, fenómeno conhecido como deriva de conceito (concept drift). Segundo a investigação de Aparício et al. (2020), conduzida no âmbito da Feedzai, os motores de regras perdem precisão com rapidez porque os criminosos adaptam os seus métodos para contornar os filtros conhecidos. De acordo com os autores, a tentativa de fechar todas as vulnerabilidades por meio de regras cumulativas gera sistemas excessivamente complexos e caros, cujo principal efeito colateral é encaminhar uma fatia massiva de transações correntes para triagem humana (Aparício et al., 2020).
+
+1.2 O Fenómeno da Fadiga de Alertas em Departamentos de Conformidade
+Essa dependência estrutural da revisão humana desemboca no fenómeno da fadiga de alertas (alert fatigue). Wang e Kocaoğullar (2024) demonstram que as equipas de conformidade dispõem de quadros de analistas fixos para lidar com volumes exponenciais de incidentes reportados automaticamente. A literatura dos autores comprova que tentar aumentar a taxa de deteção sem controlar a volumetria de alertas resulta num estrangulamento comportamental crítico:
+
+"Uma quantidade substancial de evidências provenientes de sistemas de alerta clínicos e financeiros mostra que aumentar a taxa de deteção de um modelo sem tratar o volume de alertas resultante produz fadiga de alertas (alert fatigue): um estado no qual os analistas, sobrecarregados por uma elevada proporção de alertas que não justificam escalonamento, começam a descartar alertas mais rapidamente e com menos cuidado, desgastando o próprio ganho de deteção que o modelo foi implementado para capturar." (Wang & Kocaoğullar, 2024, p. 155)
+
+Essa sobrecarga conduz a um ciclo de ineficiência operacional: a saturação da capacidade de análise humana gera atrasos na triagem e abre brechas para que fraudes reais sejam aprovadas por descuido involuntário dos operadores, ao mesmo tempo que bloqueia transações de clientes idóneos.
+
+
+1.3 A Assimetria Transacional e a Génese dos Falsos Positivos
+A principal barreira matemática na deteção de fraudes financeiras reside na distribuição dos dados de pagamento. Conforme destacam Compagnino et al. (2025), o domínio transacional é pautado por um desbalanceamento severo de classes (extreme class imbalance), no qual os eventos ilícitos representam uma fração mínima , funcionando como verdadeiras agulhas num palheiro.
+
+Essa assimetria foi analisada pioneiramente por Dal Pozzolo et al. (2018), que comprovaram que a raridade estatística das fraudes, combinada com a volatilidade dos hábitos de consumo dos clientes, distorce a calibração de classificadores convencionais. Para impedir prejuízos financeiros imediatos, as políticas de segurança costumam fixar limiares de bloqueio altamente conservadores, o que inevitavelmente classifica comportamentos legítimos incomuns como fraudes em potencial.
+
+As consequências dessa distorção ultrapassam a esfera computacional. Dimakunne et al. (2021) apontam que, no contexto bancário digital moderno, abordagens inflexíveis resultam numa taxa inaceitável de falsos alarmes, sublinhando que soluções que combinam análise comportamental com modelação inteligente reduzem drasticamente esses desvios. Como reforçam Adebayo et al. (2023), os falsos positivos impõem um custo duplo às instituições: desencadeiam atrito severo com clientes inocentes cujos cartões ou transferências são suspensos sem motivo real, ao mesmo tempo em que oneram o banco com despesas administrativas contínuas na investigação manual de cada alerta improcedente.
+
+1.4 O Machine Learning e Técnicas de Ensemble na Otimização da Deteção
+Para mitigar a rigidez dos filtros determinísticos e reduzir a incidência de falsos positivos, a literatura científica converge para o uso de algoritmos de aprendizagem automática supervisionada. Segundo a revisão de Adebayo et al. (2023), os modelos de Machine Learning superam as regras convencionais porque aprendem correlações multifatoriais e ajustam-se dinamicamente a oscilações no tráfego transacional sem demandar reconfiguração manual constante.
+
+No campo das técnicas supervisionadas, os métodos de combinação em árvore (ensemble learning) destacam-se pela robustez. No estudo experimental conduzido por Awad et al. (2024) com múltiplos conjuntos de dados de transações eletrónicas, comparou-se o desempenho de algoritmos lineares face a métodos como Random Forest, XGBoost e LightGBM. Os investigadores concluíram que modelos como o XGBoost apresentam resultados francamente superiores, pois conseguem mapear fronteiras de decisão não-lineares, alcançando valores elevados de precisão e área sob a curva ROC (ROC-AUC), reduzindo substancialmente os falsos positivos sem comprometer a taxa de captura de fraudes reais (Awad et al., 2024).
+
+Paralelamente, soluções baseadas em aprendizagem para deteção de anomalias, como redes autoencoders, têm sido aplicadas para modelar o perfil padrão de transações legítimas e isolar desvios suspeitos de forma probabilística (AbouGrad & Sankuru, 2025). Conforme sustentam AbouGrad e Sankuru (2025), a calibração refinada dos limiares de decisão através de matrizes de confusão permite controlar a sensibilidade da ferramenta em tempo real.
+II. METODOLOGIA
+
+2.1 Tipo e Abordagem de Pesquisa
+A presente investigação assume uma abordagem quantitativa e aplicada, usando a pesquisa bibliográfica, pesquisa documental e pesquisa experimental. A natureza quantitativa justifica-se pela necessidade de medir objetivamente indicadores estatísticos de desempenho na classificação de operações financeiras, permitindo comparar de forma rigorosa e reprodutível um motor de regras estáticas face a modelos de Machine Learning.
+
+A pesquisa bibliográfica estabelece o suporte teórico e metodológico do estudo a partir de artigos científicos e publicações técnicas sobre motores de regras determinísticas, fadiga de alertas em equipas de conformidade, desbalanceamento severo de classes, deriva de conceito e algoritmos de aprendizagem automática supervisionada. A pesquisa documental complementa esse enquadramento através da análise de relatórios e normativos oficiais das instituições financeiras operantes em Angola, contextualizando os desafios operacionais e regulatórios locais. Por fim, a pesquisa experimental materializa-se no desenvolvimento, treino, calibração e execução paralela de dois motores de deteção em ambiente de computação em nuvem, um motor determinístico de regras inspirado no paradigma SAS e um motor preditivo baseado em Machine Learning, acoplados a um serviço de transmissão em tempo real.
+
+
+2.2 Universo, Delimitação e Amostra do Estudo
+O universo da investigação compreende os sistemas e processos de monitorização de pagamentos eletrónicos no setor bancário operante em Angola, sob o enquadramento regulatório do Banco Nacional de Angola (BNA), no horizonte temporal de 2021 a 2026.
+
+E de acordo com a delimitação da pesquisa, o estudo incide exclusivamente sobre transações de pagamentos eletrónicos e sobre a gestão de alertas na monitorização transacional, excluindo-se expressamente as fraudes de balcão e as fraudes de crédito.
+
+Na componente documental e contextual, a amostra institucional abrange documentos públicos de entidades de referência do sistema financeiro angolano, nomeadamente o Banco Angolano de Investimentos (BAI), o Banco de Poupança e Crédito (BPC), o Banco de Investimento Rural (BIR) e o Standard Bank de Angola (SBA), selecionadas segundo critérios de relevância no mercado, atualidade e disponibilidade oficial.
+
+Na componente experimental, utiliza-se a base de dados pública completa Credit Card Fraud Detection (OpenML ID 1597), composta por 284.807 transações financeiras eletrónicas. Desse total, 284.315 registos (99,827%) correspondem a operações legítimas e apenas 492 registos (0,173%) representam fraudes confirmadas, reproduzindo fielmente a assimetria extrema e a raridade estatística típicas dos ambientes bancários reais.
+
+
+2.3 Instrumentos e Fontes de Recolha de Dados
+A recolha de dados estrutura-se em três frentes complementares, adequadas a cada dimensão do estudo:
+
+Pesquisa bibliográfica: conduzida através da plataforma Google Académico e das bases científicas e repositórios académicos por ela indexados. Utilizaram-se descritores e palavras-chave combinadas em inglês, incluindo credit card fraud detection, false positives reduction, rule-based fraud systems, SAS fraud management, cost-sensitive learning e XGBoost. Foram selecionados estudos publicados preferencialmente entre 2018 e 2026 que fundamentam as limitações das regras estáticas e os ganhos dos algoritmos de ensemble.
+
+Pesquisa documental: efetuada mediante a recolha e descarregamento direto de relatórios anuais e de contas, prospectos de oferta pública, políticas de compliance e prevenção ao branqueamento de capitais diretamente dos sites institucionais oficiais dos bancos e entidades reguladoras angolanas.
+
+Recolha de dados experimentais: realizada por meio da extração integral do ficheiro Credit Card Fraud Detection (OpenML ID 1597, aproximadamente 150 MB) diretamente do repositório científico aberto OpenML. A opção por essa base consolidada decorre da impossibilidade legal e regulatória de obtenção de bases transacionais brutas de clientes junto de bancos comerciais devido ao sigilo bancário, garantindo simultaneamente integridade estatística, volume expressivo e total reprodução científica.
+
+
+2.4 Ambiente Computacional e Arquitetura Experimental
+Para assegurar rigor técnico e reproduzir o fluxo operacional de um sistema moderno de monitorização de transações, a arquitetura experimental foi dividida em dois ambientes interligados: um servidor de processamento, inferência e registo em nuvem e uma estação cliente local de visualização.
+
+2.4.1 Ambiente de Treino e Execução em Nuvem
+O pré-processamento dos dados, o motor determinístico de regras, o treino dos algoritmos de Machine Learning, o servidor WebSockets e o módulo de persistência de auditoria são hospedados numa instância virtual na plataforma Google Cloud Platform (GCP), configurada com as seguintes especificações:
+
+    • Processamento: 4 vCPUs;
+    • Memória RAM: 4 GB;
+    • Armazenamento: 60 GB SSD;
+    • Sistema Operativo: Debian GNU/Linux (64 bits).
+
+Nesse servidor em nuvem opera o backend desenvolvido em Python, apoiado nas bibliotecas pandas e numpy para manipulação matricial e limpeza de dados, scikit-learn para particionamento, escalonamento e cálculo de métricas, xgboost e imbalanced-learn para modelação preditiva, websockets para a transmissão de eventos em tempo real, e sqlite3 para o armazenamento persistente dos registos de execução no servidor.
+
+
+2.4.2 Ambiente Local de Visualização e Dashboard Web
+A interface de monitorização e análise visual executa localmente numa estação de trabalho cliente com as seguintes especificações:
+
+    • Processador: Intel Core i5 (6.ª Geração);
+    • Memória RAM: 8 GB;
+    • Armazenamento: 120 GB SSD;
+    • Sistema Operativo: Debian GNU/Linux (64 bits).
+
+Na estação cliente opera uma aplicação Web desenvolvida em HTML5, CSS3 e JavaScript, utilizando a biblioteca Apache ECharts para a renderização dinâmica de gráficos de séries temporais, matrizes de confusão comparativas, contadores de alertas e indicadores de taxa de falsos positivos. A comunicação entre a instância Debian na Google Cloud Platform e o painel Web local ocorre através de uma ligação persistente via protocolo WebSockets.
+
+2.5 Procedimentos Metodológicos e Modelação Técnica
+A execução da investigação obedece a seis etapas sequenciais, articuladas diretamente com os objetivos específicos do trabalho:
+
+1. Sistematização dos sistemas tradicionais e fatores de falsos positivos: com base na literatura recolhida no Google Académico e nos documentos institucionais dos bancos angolanos, mapeiam-se o funcionamento dos motores de regras determinísticas (como o motor SAS) e os fatores que desencadeiam falsos alarmes e fadiga de alertas nas equipas de conformidade.
+2. Pré-processamento e particionamento estratificado dos dados: no servidor Debian (GCP), o dataset Credit Card Fraud Detection (284.807 registos) passa por leitura, verificação de integridade e ausência de valores nulos. Em seguida, aplica-se a divisão estratificada (Stratified Train-Test Split) na proporção de 80% para treino (227.845 transações) e 20% para teste (56.962 transações), preservando em ambos os subconjuntos a proporção original de 0,173% de fraudes
+.
+3. Desenvolvimento do simulador do motor de regras baseado no paradigma SAS: em virtude da indisponibilidade de acesso direto a ambientes proprietários licenciados da SAS Institute em bancos comerciais, desenvolve-se de raiz, em Python, um motor determinístico de regras estáticas inspirado na lógica de triagem transacional dos sistemas SAS (Rule-Based Fraud Engine). O motor opera por meio de uma estrutura condicional explícita (SE ... ENTÃO ...) composta por regras rígidas calibradas exclusivamente sobre o conjunto de treino:
+
+    I. Regra 1 (Limiar de Montante Atípico): sinalização de operações cujo valor ultrapassa o percentil 99 observado no histórico de treino;
+       
+    II. Regra 2 (Desvio Estatístico em Componentes Principais): acionamento de alerta quando variáveis fortemente associadas a padrões anómalos excedem limiares críticos de desvios-padrão definidos no treino;
+       
+    III. Regra 3 (Regra Combinada de Alto Risco): disparo de bloqueio preventivo quando ocorrem simultaneamente montantes acima da mediana superior e desvios moderados em múltiplos componentes principais.
+Para cada transação avaliada, o motor regista não apenas a decisão binária (0 = aprovado; 1 = alerta/bloqueio), mas também o código da regra disparada, reproduzindo de forma transparente e auditável a rigidez dos sistemas tradicionais.
+
+4. Treino, ajustes e calibração dos modelos de Machine Learning: treina-se como modelo principal o algoritmo XGBoost (Extreme Gradient Boosting) e, como modelo comparador secundário de ensemble, o Random Forest.
+
+5. Execução paralela, transmissão via WebSockets: após o treino, o servidor Python na instância GCP submete as 56.962 transações do conjunto de teste simultaneamente ao simulador do motor de regras SAS e ao modelo XGBoost calibrado. Os resultados de ambos os motores são gravados localmente no backend, transmitidos em fluxo contínuo via WebSockets para o dashboard Web local e armazenados no frontend para consulta e comparação interativa.
+
+2.6 Tratamento e Análise dos Dados
+Os dados qualitativos extraídos da revisão bibliográfica e dos relatórios bancários são analisados por categorização temática, confrontando os gargalos operacionais descritos na literatura internacional com as evidências reportadas pelas instituições financeiras em Angola.
+
+Os dados quantitativos persistidos no backend e no frontend após o processamento do conjunto de teste (56.962 transações) são consolidados a partir das Matrizes de Confusão individuais de cada sistema (Verdadeiros Positivos (TP), Falsos Positivos (FP), Verdadeiros Negativos (TN) e Falsos Negativos (FN)) e confrontados segundo quatro indicadores principais:
+
+Taxa de Falsos Positivos (False Positive Rate — FPR): mede a percentagem de clientes legítimos que seriam indevidamente bloqueados ou encaminhados para triagem manual;
+
+Precisão (Precision): indica a proporção de alertas gerados por cada motor que correspondem efetivamente a fraudes reais;
+
+Sensibilidade / Taxa de Deteção (Recall): verifica a capacidade de cada abordagem em intercetar fraudes verdadeiras sem deixar o banco desprotegido;
+
+A hipótese de investigação será confirmada se os registos comparativos demonstrarem que o modelo XGBoost calibrado reduz significativamente o número absoluto e percentual de falsos positivos (FPR) e eleva a precisão face ao simulador do motor de regras baseado no paradigma SAS, mantendo uma taxa de deteção (Recall) igual ou superior às da abordagem tradicional.
+
+2.7 Limitações e Considerações Éticas
+Reconhece-se como limitação metodológica o facto de os testes empíricos ocorrerem sobre uma base internacional pública (Credit Card Fraud Detection, OpenML ID 1597), uma vez que os bancos comerciais angolanos não disponibilizam registos transacionais brutos de clientes por imperativos legais de sigilo bancário e proteção de dados pessoais. 
+
+Adicionalmente, o motor de regras implementado constitui uma simulação académica desenvolvida em Python para reproduzir o comportamento determinístico do paradigma SAS, não correspondendo à infraestrutura comercial proprietária utilizada em produção pelos bancos ou pela rede interbancária EMIS.
+REFERÊNCIAS BIBLIOGRÁFICAS
+
+AbouGrad, H., & Sankuru, L. (2025). Online banking fraud detection model: Decentralized machine learning framework to enhance effectiveness and compliance with data privacy regulations. Electronics, 14(12), 1–20. https://doi.org/10.3390/electronics14122341
+
+Adebayo, O. S., Favour-Bethy, T. A., Otasowie, O., & Okunola, O. A. (2023). Comparative review of credit card fraud detection using machine learning and concept drift techniques. International Journal of Computer Science and Mobile Computing, 12(7), 24–48. https://doi.org/10.47760/ijcsmc.2023.v12i07.004
+
+Aparício, D., Barata, R., Bravo, J., Ascensão, J. T., & Bizarro, P. (2020). ARMS: Automated rules management system for fraud detection. arXiv:2002.06075 [cs.LG]. https://doi.org/10.48550/arXiv.2002.06075
+
+Awad, S. S., Hamza, A. A., Sobh, M. A., & Bahaa-Eldin, A. M. (2024). Applying explainable artificial intelligence to interpret supervised ensemble learning models for robust credit card fraud detection. Scientific Reports, 14, Artigo 28841. https://doi.org/10.1038/s41598-024-79361-9
+
+Banco Angolano de Investimentos. (2026). Prospecto de oferta pública de distribuição e admissão à negociação. Luanda: BAI.
+
+
+Banco de Investimento Rural. (2026). Política de compliance e prevenção ao branqueamento de capitais. Luanda: BIR.
+
+Banco de Poupança e Crédito. (2023). Relatório e contas 2023. Luanda: BPC.
+
+Compagnino, A. A., Maruccia, Y., Cavuoti, S., Riccio, G., Tutone, A., Crupi, R., & Pagliaro, A. (2025). An introduction to machine learning methods for fraud detection. Applied Sciences, 15(22), 1–35. https://doi.org/10.3390/app152211787
+
+Dal Pozzolo, A., Boracchi, G., Caelen, O., Alippi, C., & Bontempi, G. (2018). Credit card fraud detection: A realistic modeling and a novel learning strategy. IEEE Transactions on Neural Networks and Learning Systems, 29(8), 3784–3797. https://doi.org/10.1109/TNNLS.2017.2736643
+
+Dimakunne, R. C., Adegede, J., Toriola, G. O., Ogunnubi, A. A., Naggayi, B. I., & Iledare, A. M. (2021). Intelligent fraud detection frameworks for next-generation financial systems. International Journal of Financial Data Science, 1(1), 1–32. https://doi.org/10.34218/IJFDS_01_01_001
+
+Ibrahim, B. H., Salihu, H. U., & Aleshinloye, Y. A. (2025). Rule-based approach to e-commerce fraud detection. UNIABUJA Journal of Engineering and Technology, 2(1), 196–204. https://doi.org/10.5281/zenodo.10654321
+
+Shah, A., & Makwana, Y. (2023). Credit card fraud detection. International Journal of Advanced Research in Computer and Communication Engineering, 12(5), 1–6. https://doi.org/10.17148/IJARCCE.2023.12501
+
+Standard Bank de Angola. (2025). Relatório anual e contas 2025. Luanda: SBA.
+
+Wang, C.-C., & Kocaoğullar, Q. (2024). Adaptive decision-support systems for transaction monitoring, fraud detection, and financial early-warning. The Metascience, 2(4), 155–170. https://doi.org/10.59652/metascience.v2i4.241
+APÊNDICE A – CRONOGRAMA DE ATIVIDADES
+
+TAREFAS	PRAZOS
+	2026	2027
+	NOV	DEZ	JAN
+	1ª sem 	2ª sem	3ª sem	4ª sem	1ª sem	2ª sem	3ª sem	4ª sem	1ª sem	2ª sem	3ª sem	4ª sem
+Escolha e delimitação do tema												
+Identificação da problemática												
+Seleção dos elementos pré-textuais												
+Seleção do conteúdo da teórico												
+Correção do pré-projeto												
+Revisão do pré-projeto												
+Estruturação da metodologia												
+Continuação e aprofundamento do levantamento no Google Académico												
+Consolidação e finalização da fundamentação teórica												
+Configuração do ambiente de execução na nuvem e estação local												
+Desenvolvimento do motor baseado em regras para comparação												
+Treino, ajuste e calibração do modelo												
+Montagem do painel de visualização e integração final de todo o protótipo												
+Execução comparativa entre os motores e consolidação dos resultados												
+Revisão geral do projeto												
+Entrega do projeto e apresentação/defesa												
+
+Fase Concluída / Em Andamento 
+Fase Planejada / A Realizar 
+APÊNDICE B – ORÇAMENTO DA REALIZAÇÃO DA PESQUISA
+
+Item de Despeza	Detalhamento	Quantidade	Valor Unitário (Médio)	Subtotal
+Transporte	Deslocação Média nos encontros	6 membos x 8 encontros	2.000 kz	96.000 kz
+Alimentação	Contribuição Média nos encontros	6 membros x 8 encontros	2.000 kz	96.000 kz
+Impressão e Encadernação	Entrega do pré-projeto	6 membros x 2 entregas	1000kz	12.000 kz
+Acesso à Internet	Consumo acumulado de dados de internet para pesquisa e desenvolvimento	Periódo da Investigação	-	5.000 kz
+Total Geral	Soma de todos os ítens	-	-	209.000 kz
+
+
+
