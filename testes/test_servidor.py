@@ -1,6 +1,7 @@
 import asyncio
 import json
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 
@@ -8,6 +9,7 @@ import numpy as np
 from websockets.asyncio.client import connect
 
 from configuracao import ConfiguracaoProjeto
+from main import AplicacaoBackend
 from motor_ml import TreinadorML
 from servidor import (
     ComandoWS,
@@ -265,6 +267,65 @@ class TesteServidorWebSocketPontaAPonta(unittest.IsolatedAsyncioTestCase):
             motores_gravados = {m["motor"] for m in aud["metricas_motores"]}
             self.assertEqual(
                 motores_gravados, {"motor_sas", "xgboost", "random_forest"}
+            )
+
+
+class TesteAplicacaoBackendCLI(unittest.TestCase):
+    def test_parser_com_frontend_e_opcoes(self) -> None:
+        parser = AplicacaoBackend.construir_parser()
+        padrao = parser.parse_args([])
+        self.assertFalse(padrao.com_frontend)
+        self.assertEqual(padrao.porta_frontend, 8080)
+        self.assertIsNone(padrao.python_frontend)
+
+        args = parser.parse_args(
+            [
+                "--host",
+                "0.0.0.0",
+                "--porta",
+                "9000",
+                "--com-frontend",
+                "--porta-frontend",
+                "8181",
+                "--python-frontend",
+                "/opt/fe/bin/python",
+            ]
+        )
+        self.assertTrue(args.com_frontend)
+        self.assertEqual(args.porta, 9000)
+        self.assertEqual(args.porta_frontend, 8181)
+        self.assertEqual(args.python_frontend, "/opt/fe/bin/python")
+
+    def test_resolver_python_frontend_e_comando(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = Path(tmp)
+            app = AplicacaoBackend(
+                host="127.0.0.1",
+                porta=8765,
+                com_frontend=True,
+                porta_frontend=8090,
+            )
+            self.assertEqual(app.resolver_python_frontend(raiz), sys.executable)
+
+            venv_py = raiz / "frontend" / ".venv" / "bin" / "python"
+            venv_py.parent.mkdir(parents=True, exist_ok=True)
+            venv_py.write_text("", encoding="utf-8")
+            self.assertEqual(app.resolver_python_frontend(raiz), str(venv_py))
+
+            cmd = app.montar_comando_frontend(porta_ws_ativa=18765, raiz_projeto=raiz)
+            self.assertEqual(
+                cmd,
+                [
+                    str(venv_py),
+                    str(raiz / "frontend" / "servidor_web.py"),
+                    "--same-host",
+                    "--host",
+                    "127.0.0.1",
+                    "--porta",
+                    "8090",
+                    "--ws-porta",
+                    "18765",
+                ],
             )
 
 

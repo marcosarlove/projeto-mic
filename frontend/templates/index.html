@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Projeto MIC — Detecção de Fraudes</title>
+  <link rel="stylesheet" href="/static/css/workspace.css">
+</head>
+<body>
+  <header class="app-topbar">
+    <div class="app-brand">
+      <span class="app-brand-mark" aria-hidden="true">
+        <span class="material-icons">shield</span>
+      </span>
+      <span class="app-brand-name">Projeto MIC</span>
+    </div>
+
+    <div class="app-topbar-actions">
+      <button type="button" class="ws-status-btn" id="btn-popover-ws" aria-expanded="false">
+        <span class="ws-dot conectando" id="indicador-ws-ponto"></span>
+        <span id="texto-ws-status">Conectando...</span>
+      </button>
+      <button type="button" class="icon-btn" id="btn-topo-atualizar" title="Atualizar estado">
+        <span class="material-icons">refresh</span>
+      </button>
+
+      <div class="ws-popover oculto" id="popover-ws" role="dialog" aria-label="Ligação WebSocket">
+        <div class="ws-popover-head">
+          <strong>Ligação WebSocket</strong>
+          <button type="button" class="icon-btn" id="btn-fechar-popover" title="Fechar" style="width:28px;height:28px;">
+            <span class="material-icons" style="font-size:18px;">close</span>
+          </button>
+        </div>
+        <div style="margin-bottom:10px;">
+          <span class="badge badge-blue" id="ws-modo-badge">Proxy</span>
+        </div>
+        <div class="field">
+          <label for="input-ws-url">Endpoint</label>
+          <input type="text" id="input-ws-url" class="mono" autocomplete="off">
+        </div>
+        <div class="ws-popover-shortcuts">
+          <button type="button" class="btn-outlined btn-sm" id="btn-usar-proxy">Proxy (/ws)</button>
+          <button type="button" class="btn-outlined btn-sm" id="btn-usar-local">Localhost</button>
+          <button type="button" class="btn-outlined btn-sm" id="btn-usar-remoto">Remoto</button>
+        </div>
+        <div class="ws-popover-foot">
+          <button type="button" class="btn-primary btn-sm" id="btn-reconectar-ws">Reconectar</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-body">
+    <aside class="app-sidebar">
+      <div class="sidebar-top">
+        <button type="button" class="fab-primary" id="btn-nav-treinar">
+          <span class="material-icons">model_training</span>
+          <span>Treinar motores</span>
+        </button>
+
+        <nav class="sidebar-nav" id="nav-abas" aria-label="Navegação">
+          <button type="button" class="nav-item ativa" data-aba="aba-visao-geral">
+            <span class="material-icons">home</span>Visão Geral
+          </button>
+          <button type="button" class="nav-item" data-aba="aba-simulacao">
+            <span class="material-icons">play_circle</span>Simulação
+          </button>
+          <button type="button" class="nav-item" data-aba="aba-politicas">
+            <span class="material-icons">rule</span>Políticas &amp; ML
+          </button>
+          <button type="button" class="nav-item" data-aba="aba-teste-manual">
+            <span class="material-icons">science</span>Teste Manual
+          </button>
+          <button type="button" class="nav-item" data-aba="aba-auditoria">
+            <span class="material-icons">fact_check</span>Auditoria
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-engine-state">
+          <span class="ws-dot" id="rail-status-ponto"></span>
+          <span id="rail-status-texto">Aguardando ligação</span>
+        </div>
+        <span>ISAF · Grupo 7 · 2026</span>
+      </div>
+    </aside>
+
+    <main class="app-canvas">
+      <!-- ABA 1: VISAO GERAL -->
+      <section class="aba-painel ativa" id="aba-visao-geral">
+        <div class="page-header">
+          <h1>Visão Geral</h1>
+          <span class="badge badge-neutral" id="badge-status-motores">Aguardando ligação</span>
+        </div>
+
+        <div class="metrics-strip">
+          <div class="metric-cell">
+            <span class="metric-label">Transações</span>
+            <strong class="metric-value" id="kpi-total-base">—</strong>
+            <span class="metric-sub">OpenML 1597</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label">Fraudes</span>
+            <strong class="metric-value" id="kpi-fraudes-base">—</strong>
+            <span class="metric-sub" id="kpi-pct-fraudes">—</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label">Nulos / Infinitos</span>
+            <strong class="metric-value" id="kpi-integridade-base">—</strong>
+            <span class="metric-sub">Integridade</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label">Janela</span>
+            <strong class="metric-value" id="kpi-duracao-base">—</strong>
+            <span class="metric-sub">Período registado</span>
+          </div>
+        </div>
+
+        <div class="grid-overview">
+          <div class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title">Estratificação 80 / 20</h2>
+            </div>
+            <div class="chart-box chart-short" id="grafico-estratificacao"></div>
+            <div class="foot-note" id="resumo-estratificacao-texto"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title">Treino dos motores</h2>
+              <button type="button" class="btn-primary btn-sm" id="btn-treinar">Iniciar treino</button>
+            </div>
+
+            <div class="grid-2" style="margin-bottom: 16px;">
+              <div class="field">
+                <label for="select-estrategia">Desbalanceamento</label>
+                <select id="select-estrategia">
+                  <option value="pesos_classe" selected>Pesos por classe</option>
+                  <option value="smote">SMOTE</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="select-criterio">Calibração</label>
+                <select id="select-criterio">
+                  <option value="recall_minimo" selected>Recall &ge; 85% + F1</option>
+                  <option value="f1_maximo">F1 máximo</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="progress-row">
+              <span id="status-treino-texto">Sem treino ativo.</span>
+              <strong id="pct-treino-texto">0%</strong>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="barra-treino-progresso"></div>
+            </div>
+
+            <div class="steps-inline" id="etapas-treino">
+              <span class="step-chip" data-etapa="dados">Dados</span>
+              <span class="step-chip" data-etapa="motor_sas">SAS</span>
+              <span class="step-chip" data-etapa="motor_ml">ML</span>
+              <span class="step-chip" data-etapa="persistencia">Artefactos</span>
+              <span class="step-chip" data-etapa="concluido">Concluído</span>
+            </div>
+
+            <div class="foot-note" id="detalhe-ultimo-treino"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA 2: SIMULACAO -->
+      <section class="aba-painel" id="aba-simulacao">
+        <div class="page-header">
+          <h1>Simulação</h1>
+          <span class="badge badge-neutral" id="badge-sim-status">Ociosa</span>
+        </div>
+
+        <div>
+          <div class="toolbar-pill">
+            <div class="toolbar-group">
+              <label class="toolbar-input">
+                <span>Lote</span>
+                <input type="number" id="input-tamanho-lote" value="500" min="1" max="5000">
+              </label>
+              <label class="toolbar-input">
+                <span>Intervalo (ms)</span>
+                <input type="number" id="input-intervalo-ms" value="200" min="0" max="10000">
+              </label>
+            </div>
+
+            <div class="toolbar-group">
+              <button type="button" class="btn-primary btn-sm" id="btn-sim-iniciar">
+                <span class="material-icons">play_arrow</span>Iniciar
+              </button>
+              <button type="button" class="btn-tonal btn-sm" id="btn-sim-pausar">
+                <span class="material-icons">pause</span>Pausar
+              </button>
+              <button type="button" class="btn-tonal btn-sm" id="btn-sim-retomar">
+                <span class="material-icons">play_circle</span>Retomar
+              </button>
+              <button type="button" class="btn-outlined btn-sm" id="btn-sim-avancar">
+                <span class="material-icons">skip_next</span>Avançar
+              </button>
+              <button type="button" class="btn-danger btn-sm" id="btn-sim-reiniciar">Reiniciar</button>
+            </div>
+          </div>
+
+          <div class="toolbar-progress">
+            <div class="progress-row">
+              <span id="texto-sim-lote">Lote 0</span>
+              <strong id="texto-sim-progresso">0 / 0 (0,00%)</strong>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="barra-sim-progresso"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-3" id="faixa-comparativa-sistemas">
+          <div class="empty-state" style="grid-column: 1 / -1;">
+            Sem simulação em curso.
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><h2 class="panel-title">FPR (%)</h2></div>
+            <div class="chart-box" id="grafico-fpr-tempo-real"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2 class="panel-title">Precisão e Recall (%)</h2></div>
+            <div class="chart-box" id="grafico-precisao-recall"></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><h2 class="panel-title">Decisões operacionais</h2></div>
+            <div class="chart-box" id="grafico-acoes-comparativo"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2 class="panel-title">Disparos por regra SAS</h2></div>
+            <div class="chart-box" id="grafico-disparos-sas"></div>
+          </div>
+        </div>
+
+        <div class="grid-3" id="grid-matrizes-confusao"></div>
+
+        <div class="panel">
+          <div class="panel-head"><h2 class="panel-title">Alertas do último lote</h2></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Índice</th>
+                  <th>Montante</th>
+                  <th>Real</th>
+                  <th>SAS</th>
+                  <th>Regra</th>
+                  <th>XGBoost</th>
+                  <th>Prob.</th>
+                  <th>Random Forest</th>
+                  <th>Prob.</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-amostra-alertas">
+                <tr><td colspan="9" class="table-empty">Sem alertas.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA 3: POLITICAS & ML -->
+      <section class="aba-painel" id="aba-politicas">
+        <div class="page-header">
+          <h1>Políticas &amp; ML</h1>
+          <span class="meta-inline" id="meta-politica-sas">—</span>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2 class="panel-title">Regras SAS</h2></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Regra</th>
+                  <th>Ação</th>
+                  <th>Prioridade</th>
+                  <th>Condição</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-regras-sas">
+                <tr><td colspan="5" class="table-empty">Sem política carregada.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid-2" id="grid-modelos-ml">
+          <div class="empty-state" style="grid-column: 1 / -1;">
+            Sem modelos carregados.
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Top-10 atributos</h2>
+            <div class="segmented">
+              <button type="button" class="ativo" id="btn-imp-xgb">XGBoost</button>
+              <button type="button" id="btn-imp-rf">Random Forest</button>
+            </div>
+          </div>
+          <div class="chart-box chart-tall" id="grafico-importancias"></div>
+        </div>
+      </section>
+
+      <!-- ABA 4: TESTE MANUAL -->
+      <section class="aba-painel" id="aba-teste-manual">
+        <div class="page-header">
+          <h1>Teste Manual</h1>
+          <div class="segmented">
+            <button type="button" class="ativo" id="btn-modo-unitario">Unitário</button>
+            <button type="button" id="btn-modo-lote">Lote</button>
+          </div>
+        </div>
+
+        <div id="painel-tx-unitario" class="aba-painel ativa" style="gap: 16px;">
+          <div class="toolbar-pill">
+            <div class="toolbar-group">
+              <button type="button" class="btn-tonal btn-sm" id="btn-sortear-aleatoria">Aleatória</button>
+              <button type="button" class="btn-outlined btn-sm" id="btn-sortear-legitima">Legítima</button>
+              <button type="button" class="btn-danger btn-sm" id="btn-sortear-fraude">Fraude</button>
+            </div>
+            <div class="toolbar-group">
+              <label class="check-label">
+                <input type="checkbox" id="chk-revelar-classe" checked>
+                Classe real
+              </label>
+              <label class="check-label">
+                <input type="checkbox" id="chk-auditoria-unitaria">
+                Auditar
+              </label>
+            </div>
+          </div>
+
+          <div class="notice-bar oculto" id="banner-sorteio"></div>
+
+          <form id="form-avaliar-tx" class="panel" style="display:flex; flex-direction:column; gap:14px;">
+            <div class="grid-2">
+              <div class="field">
+                <label for="input-tx-Time">Time</label>
+                <input type="number" step="any" id="input-tx-Time" value="0">
+              </div>
+              <div class="field">
+                <label for="input-tx-Amount">Amount</label>
+                <input type="number" step="any" id="input-tx-Amount" value="0">
+              </div>
+            </div>
+
+            <details class="details-clean">
+              <summary>Sensores V1 – V28</summary>
+              <div class="sensors-grid" id="grade-sensores-v"></div>
+            </details>
+
+            <div class="toolbar-group">
+              <button type="submit" class="btn-primary btn-sm" id="btn-avaliar-tx">Avaliar</button>
+              <button type="button" class="btn-outlined btn-sm" id="btn-limpar-tx">Zerar</button>
+            </div>
+          </form>
+
+          <div class="grid-3" id="grid-vereditos-unitario"></div>
+        </div>
+
+        <div id="painel-tx-lote" class="aba-painel oculto" style="gap: 16px;">
+          <div class="panel" style="display:flex; flex-direction:column; gap:12px;">
+            <div class="grid-2">
+              <div class="field">
+                <label for="input-arquivo-lote">Ficheiro (.json ou .csv)</label>
+                <input type="file" id="input-arquivo-lote" accept=".json,.csv,application/json,text/csv">
+              </div>
+              <div class="toolbar-group" style="align-self:flex-end; justify-content:space-between; width:100%;">
+                <label class="check-label">
+                  <input type="checkbox" id="chk-auditoria-lote">
+                  Auditar lote
+                </label>
+                <div class="toolbar-group">
+                  <button type="button" class="btn-primary btn-sm" id="btn-avaliar-lote">Avaliar lote</button>
+                  <button type="button" class="btn-outlined btn-sm" id="btn-limpar-lote">Limpar</button>
+                </div>
+              </div>
+            </div>
+            <div class="field">
+              <label for="textarea-lote-json">JSON</label>
+              <textarea id="textarea-lote-json" rows="5" placeholder='[{"Time": 0, "V1": 0, ..., "V28": 0, "Amount": 120.5}]'></textarea>
+            </div>
+          </div>
+
+          <div id="painel-resultado-lote" class="oculto" style="display:flex; flex-direction:column; gap:14px;">
+            <div class="grid-3" id="resumo-lote-sistemas"></div>
+            <div class="warn-bar oculto" id="aviso-lote-truncado"></div>
+            <div class="panel">
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Montante</th>
+                      <th>SAS</th>
+                      <th>Regra</th>
+                      <th>XGBoost</th>
+                      <th>Prob.</th>
+                      <th>Random Forest</th>
+                      <th>Prob.</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-resultado-lote"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA 5: AUDITORIA -->
+      <section class="aba-painel" id="aba-auditoria">
+        <div class="page-header">
+          <h1>Auditoria</h1>
+          <span class="meta-inline" id="texto-auditoria-total">0 registos</span>
+        </div>
+
+        <div class="filter-row">
+          <div class="field" style="flex:1; min-width:220px;">
+            <label for="select-execucao-id">Execução</label>
+            <select id="select-execucao-id">
+              <option value="">Mais recente</option>
+            </select>
+          </div>
+          <div class="field" style="width:120px;">
+            <label for="select-tamanho-pagina">Linhas</label>
+            <select id="select-tamanho-pagina">
+              <option value="25">25</option>
+              <option value="50" selected>50</option>
+              <option value="100">100</option>
+            </select>
+          </div>
+          <label class="check-label" style="margin-bottom:8px;">
+            <input type="checkbox" id="chk-apenas-alertas">
+            Apenas alertas
+          </label>
+          <button type="button" class="btn-tonal btn-sm" id="btn-atualizar-auditoria" style="margin-bottom:2px;">Atualizar</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><h2 class="panel-title">Métricas gravadas</h2></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Motor</th>
+                    <th>TP</th>
+                    <th>FP</th>
+                    <th>FPR</th>
+                    <th>Prec.</th>
+                    <th>Rec.</th>
+                    <th>F1</th>
+                    <th>ROC</th>
+                    <th>PR</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-metricas-auditoria">
+                  <tr><td colspan="9" class="table-empty">Sem métricas.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2 class="panel-title">Disparos SAS (TP vs. FP)</h2></div>
+            <div class="chart-box chart-short" id="grafico-auditoria-regras"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Índice</th>
+                  <th>Montante</th>
+                  <th>Real</th>
+                  <th>SAS</th>
+                  <th>Regra</th>
+                  <th>ML</th>
+                  <th>Prob.</th>
+                  <th>Lat. SAS</th>
+                  <th>Lat. ML</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-auditoria-avaliacoes">
+                <tr><td colspan="10" class="table-empty">Sem registos.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pagination">
+            <span id="texto-pagina-atual">Página 1 de 1</span>
+            <div class="toolbar-group">
+              <button type="button" class="btn-outlined btn-sm" id="btn-pagina-anterior">Anterior</button>
+              <button type="button" class="btn-outlined btn-sm" id="btn-pagina-proxima">Próxima</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toasts-container" id="toasts-container" aria-live="polite"></div>
+
+  <script>
+    window.CONFIG_FRONTEND = {{ config_frontend | tojson }};
+  </script>
+  <script src="/static/vendor/echarts.min.js"></script>
+  <script src="/static/js/ws_cliente.js"></script>
+  <script src="/static/js/graficos.js"></script>
+  <script src="/static/js/painel.js"></script>
+</body>
+</html>
