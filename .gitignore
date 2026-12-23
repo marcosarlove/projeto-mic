@@ -224,3 +224,11 @@ __marimo__/
 
 # Large uncompressed datasets (compressed .arff.gz is tracked instead)
 *.arff
+
+# Runtime artifacts and local SQLite audit databases
+artefactos/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
