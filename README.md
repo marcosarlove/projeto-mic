@@ -173,7 +173,7 @@ Principais evidências (com **Recall idêntico de `89,80%`** nos três sistemas)
 
 ## Documentação Completa (`files/`)
 
-Todos os documentos editoriais (monocromáticos, com cabeçalho `Powered By: ARSCode`) encontram-se em `files/`:
+Todos os documentos editoriais encontram-se em `files/`:
 
 | Documento | Páginas | Conteúdo |
 | :--- | :---: | :--- |
