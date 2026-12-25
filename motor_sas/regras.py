@@ -77,7 +77,7 @@ class RegraMontanteAtipico(RegraBase):
         corte = self._politica.limiar_montante_alto
         if montante > corte:
             return self._criar_disparo(
-                f"Montante {montante:.2f} acima do corte P99 ({corte:.2f})"
+                f"Montante {montante:.2f} acima do limite de valor alto ({corte:.2f})"
             )
         return None
 
@@ -88,7 +88,7 @@ class RegraMontanteAtipico(RegraBase):
             "nome": self.nome,
             "acao": self.acao.value,
             "prioridade": self.prioridade,
-            "condicao": f"SE Amount > {corte:.2f} (percentil 99 do treino)",
+            "condicao": f"SE Amount > {corte:.2f} (limite de valor alto calibrado no treino)",
             "parametros": {"limiar_montante_alto": corte},
         }
 
@@ -107,7 +107,7 @@ class RegraSensorCritico(RegraBase):
         )
         if acionados:
             return self._criar_disparo(
-                f"Desvio critico em {self._formatar_sensores(acionados)}"
+                f"Alteracao critica em {self._formatar_sensores(acionados)}"
             )
         return None
 
@@ -120,8 +120,8 @@ class RegraSensorCritico(RegraBase):
             "acao": self.acao.value,
             "prioridade": self.prioridade,
             "condicao": (
-                f"SE qualquer sensor critico ({', '.join(sensores)}) "
-                f"ultrapassar {desvios:.1f} desvios na direcao de fraude"
+                f"SE qualquer indicador principal ({', '.join(sensores)}) "
+                f"ultrapassar o limite critico de risco"
             ),
             "parametros": {
                 "sensores": list(sensores),
@@ -151,7 +151,7 @@ class RegraAltoRiscoCombinado(RegraBase):
         if len(acionados) >= self._politica.min_sensores_r03:
             return self._criar_disparo(
                 f"Montante {montante:.2f} > {corte:.2f} com {len(acionados)} "
-                f"sensores alterados: {self._formatar_sensores(acionados)}"
+                f"indicadores alterados: {self._formatar_sensores(acionados)}"
             )
         return None
 
@@ -166,8 +166,8 @@ class RegraAltoRiscoCombinado(RegraBase):
             "acao": self.acao.value,
             "prioridade": self.prioridade,
             "condicao": (
-                f"SE Amount > {corte:.2f} (percentil 75) E pelo menos "
-                f"{min_sensores} sensores monitorados ultrapassarem {desvios:.1f} desvios"
+                f"SE Amount > {corte:.2f} E pelo menos "
+                f"{min_sensores} indicadores monitorados estiverem alterados"
             ),
             "parametros": {
                 "limiar_montante_combinado": corte,
@@ -193,7 +193,7 @@ class RegraAcumuloSensores(RegraBase):
         )
         if len(acionados) >= self._politica.min_sensores_r04:
             return self._criar_disparo(
-                f"{len(acionados)} sensores alterados em conjunto: "
+                f"{len(acionados)} indicadores alterados em conjunto: "
                 f"{self._formatar_sensores(acionados)}"
             )
         return None
@@ -208,8 +208,8 @@ class RegraAcumuloSensores(RegraBase):
             "acao": self.acao.value,
             "prioridade": self.prioridade,
             "condicao": (
-                f"SE pelo menos {min_sensores} sensores monitorados "
-                f"ultrapassarem {desvios:.1f} desvios simultaneamente"
+                f"SE pelo menos {min_sensores} indicadores monitorados "
+                f"estiverem fortemente alterados em conjunto"
             ),
             "parametros": {
                 "min_sensores": min_sensores,
@@ -239,8 +239,8 @@ class RegraTesteCartao(RegraBase):
         )
         if len(acionados) >= self._politica.min_sensores_r05:
             return self._criar_disparo(
-                f"Micro-transacao ({montante:.2f} <= {corte:.2f}) com {len(acionados)} "
-                f"sensores alterados: {self._formatar_sensores(acionados)}"
+                f"Valor muito baixo ({montante:.2f} <= {corte:.2f}) com {len(acionados)} "
+                f"indicadores alterados: {self._formatar_sensores(acionados)}"
             )
         return None
 
@@ -255,8 +255,8 @@ class RegraTesteCartao(RegraBase):
             "acao": self.acao.value,
             "prioridade": self.prioridade,
             "condicao": (
-                f"SE Amount <= {corte:.2f} E pelo menos {min_sensores} sensores "
-                f"monitorados ultrapassarem {desvios:.1f} desvios"
+                f"SE Amount <= {corte:.2f} E pelo menos {min_sensores} indicadores "
+                f"monitorados estiverem alterados"
             ),
             "parametros": {
                 "limiar_micro_transacao": corte,

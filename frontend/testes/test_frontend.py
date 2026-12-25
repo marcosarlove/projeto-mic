@@ -89,6 +89,17 @@ class TestAplicacaoWebFrontend(unittest.TestCase):
             self.assertIn(aba, html)
         self.assertNotIn("https://", html)
         self.assertNotIn("http://", html)
+        self.assertIn("Motor ML (XGBoost)", html)
+        for termo in (
+            "Random Forest",
+            "SMOTE",
+            "ROC-AUC",
+            "PR-AUC",
+            "grafico-importancias",
+            "select-estrategia",
+            "select-criterio",
+        ):
+            self.assertNotIn(termo, html)
 
     def test_api_config_e_saude_localhost_e_remote(self) -> None:
         r_cfg_loc = self.cliente_local.get("/api/config")

@@ -93,10 +93,6 @@ class RepositorioSQLite:
                     fpr REAL NOT NULL,
                     precisao REAL NOT NULL,
                     recall REAL NOT NULL,
-                    f1_score REAL NOT NULL,
-                    acuracia REAL NOT NULL,
-                    roc_auc REAL,
-                    pr_auc REAL,
                     latencia_media_ms REAL NOT NULL DEFAULT 0.0,
                     registrada_em TEXT NOT NULL,
                     FOREIGN KEY (execucao_id) REFERENCES execucoes(id) ON DELETE CASCADE
@@ -112,6 +108,51 @@ class RepositorioSQLite:
                     ON metricas_motores(execucao_id);
                 """
             )
+            self._migrar_metricas_se_necessario(conn)
+
+    def _migrar_metricas_se_necessario(self, conn: sqlite3.Connection) -> None:
+        colunas = {
+            row["name"]
+            for row in conn.execute("PRAGMA table_info(metricas_motores)").fetchall()
+        }
+        legadas = {"f1_score", "acuracia", "roc_auc", "pr_auc"}
+        if not (colunas & legadas):
+            return
+
+        conn.executescript(
+            """
+            CREATE TABLE metricas_motores_nova (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                execucao_id INTEGER NOT NULL,
+                motor TEXT NOT NULL,
+                tp INTEGER NOT NULL,
+                fp INTEGER NOT NULL,
+                tn INTEGER NOT NULL,
+                fn INTEGER NOT NULL,
+                fpr REAL NOT NULL,
+                precisao REAL NOT NULL,
+                recall REAL NOT NULL,
+                latencia_media_ms REAL NOT NULL DEFAULT 0.0,
+                registrada_em TEXT NOT NULL,
+                FOREIGN KEY (execucao_id) REFERENCES execucoes(id) ON DELETE CASCADE
+            );
+
+            INSERT INTO metricas_motores_nova (
+                id, execucao_id, motor, tp, fp, tn, fn, fpr, precisao, recall,
+                latencia_media_ms, registrada_em
+            )
+            SELECT
+                id, execucao_id, motor, tp, fp, tn, fn, fpr, precisao, recall,
+                latencia_media_ms, registrada_em
+            FROM metricas_motores
+            WHERE motor != 'random_forest';
+
+            DROP TABLE metricas_motores;
+            ALTER TABLE metricas_motores_nova RENAME TO metricas_motores;
+            CREATE INDEX IF NOT EXISTS idx_metricas_execucao
+                ON metricas_motores(execucao_id);
+            """
+        )
 
     def criar_execucao(self, tipo: str) -> int:
         agora = datetime.now(timezone.utc).isoformat()
@@ -232,8 +273,8 @@ class RepositorioSQLite:
                 """
                 INSERT INTO metricas_motores (
                     execucao_id, motor, tp, fp, tn, fn, fpr, precisao, recall,
-                    f1_score, acuracia, roc_auc, pr_auc, latencia_media_ms, registrada_em
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    latencia_media_ms, registrada_em
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     int(execucao_id),
@@ -245,10 +286,6 @@ class RepositorioSQLite:
                     metricas.fpr,
                     metricas.precisao,
                     metricas.recall,
-                    metricas.f1_score,
-                    metricas.acuracia,
-                    metricas.roc_auc,
-                    metricas.pr_auc,
                     float(latencia_media_ms),
                     agora,
                 ),
@@ -363,8 +400,7 @@ class RepositorioSQLite:
             linhas = conn.execute(
                 """
                 SELECT id, execucao_id, motor, tp, fp, tn, fn, fpr, precisao,
-                       recall, f1_score, acuracia, roc_auc, pr_auc,
-                       latencia_media_ms, registrada_em
+                       recall, latencia_media_ms, registrada_em
                 FROM metricas_motores
                 WHERE execucao_id = ?
                 ORDER BY id ASC

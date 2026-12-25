@@ -111,15 +111,9 @@ class ServidorWebSocket:
         finally:
             self._clientes.discard(conexao)
 
-    async def _executar_treino_em_fundo(
-        self, estrategia: str, criterio: str
-    ) -> None:
+    async def _executar_treino_em_fundo(self) -> None:
         try:
-            resultado = await self._coordenador.treinar_motores(
-                self.transmitir,
-                estrategia_desbalanceamento=estrategia,
-                criterio_calibracao=criterio,
-            )
+            resultado = await self._coordenador.treinar_motores(self.transmitir)
             await self.transmitir("treino_concluido", resultado)
         except asyncio.CancelledError:
             raise
@@ -151,21 +145,14 @@ class ServidorWebSocket:
                     raise RuntimeError(
                         "Pause ou reinicie a simulacao antes de retreinar"
                     )
-                estrategia = str(
-                    dados.get("estrategia_desbalanceamento", "pesos_classe")
-                )
-                criterio = str(dados.get("criterio_calibracao", "recall_minimo"))
                 await self._enviar(
                     conexao,
                     "treino_iniciado",
-                    {
-                        "estrategia_desbalanceamento": estrategia,
-                        "criterio_calibracao": criterio,
-                    },
+                    {"mensagem": "Treinamento iniciado"},
                     req_id,
                 )
                 self._tarefa_treino = asyncio.create_task(
-                    self._executar_treino_em_fundo(estrategia, criterio)
+                    self._executar_treino_em_fundo()
                 )
                 return
 

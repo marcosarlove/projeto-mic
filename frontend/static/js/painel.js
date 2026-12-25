@@ -4,13 +4,11 @@
   const ORDEM_ETAPAS = ["dados", "motor_sas", "motor_ml", "persistencia", "concluido"];
   const NOMES_SISTEMAS = {
     motor_sas: "Motor SAS",
-    xgboost: "XGBoost",
-    random_forest: "Random Forest",
+    xgboost: "Motor ML (XGBoost)",
   };
   const CLASSES_SISTEMAS = {
     motor_sas: "sas",
     xgboost: "xgb",
-    random_forest: "rf",
   };
 
   function escaparHtml(valor) {
@@ -54,8 +52,6 @@
       this._wsUrlInicial = this._resolverUrlInicial();
       this._cliente = new global.ClienteWebSocket(this._wsUrlInicial);
       this._graficos = new global.GerenciadorGraficos();
-      this._modelosMl = null;
-      this._modeloImportanciaAtivo = "xgboost";
       this._seriesSimulacao = [];
       this._paginaAuditoria = 1;
       this._totalAuditoria = 0;
@@ -98,7 +94,6 @@
       this._graficos.atualizarSeriesSimulacao([]);
       this._graficos.atualizarAcoesComparativo(null);
       this._graficos.atualizarDisparosSas({});
-      this._graficos.atualizarImportancias("xgboost", []);
       this._graficos.atualizarAuditoriaRegras([]);
       this._cliente.conectar(this._wsUrlInicial);
     }
@@ -243,14 +238,7 @@
       });
 
       document.getElementById("btn-treinar").addEventListener("click", () => {
-        const estrategia = document.getElementById("select-estrategia").value;
-        const criterio = document.getElementById("select-criterio").value;
-        if (
-          !this._cliente.enviar("treinar_motores", {
-            estrategia_desbalanceamento: estrategia,
-            criterio_calibracao: criterio,
-          })
-        ) {
+        if (!this._cliente.enviar("treinar_motores", {})) {
           this._toast("Sem ligação WebSocket.", "erro");
         }
       });
@@ -281,13 +269,6 @@
         this._graficos.atualizarAcoesComparativo(null);
         this._graficos.atualizarDisparosSas({});
         this._renderizarAmostraAlertas([]);
-      });
-
-      document.getElementById("btn-imp-xgb").addEventListener("click", () => {
-        this._selecionarModeloImportancia("xgboost");
-      });
-      document.getElementById("btn-imp-rf").addEventListener("click", () => {
-        this._selecionarModeloImportancia("random_forest");
       });
 
       document.getElementById("btn-sortear-aleatoria").addEventListener("click", () => {
@@ -414,7 +395,7 @@
         this._renderizarResumoBase(dados.resumo_base);
         this._renderizarEstratificacao(dados.resumo_estratificacao);
         this._renderizarPoliticasSas(dados.politicas_sas);
-        this._renderizarModelosMl(dados.modelos_ml);
+        this._renderizarModeloMl(dados.modelo_ml);
         this._toast(`Treino concluído (${dados.duracao_segundos}s)`, "sucesso");
       });
 
@@ -470,7 +451,7 @@
       this._renderizarResumoBase(dados.resumo_base);
       this._renderizarEstratificacao(dados.resumo_estratificacao);
       this._renderizarPoliticasSas(dados.politicas_sas);
-      this._renderizarModelosMl(dados.modelos_ml);
+      this._renderizarModeloMl(dados.modelo_ml);
       if (dados.progresso_treino) {
         this._atualizarProgressoTreino(dados.progresso_treino);
       } else if (dados.status === "pronto") {
@@ -610,7 +591,7 @@
         ? metricas.motor_sas.matriz_confusao.fp
         : 0;
 
-      container.innerHTML = ["motor_sas", "xgboost", "random_forest"]
+      container.innerHTML = ["motor_sas", "xgboost"]
         .map((chave) => {
           const m = metricas[chave];
           if (!m) return "";
@@ -634,12 +615,13 @@
             <div class="system-panel">
               <div class="system-head">
                 <span class="system-title"><span class="legend-dot ${CLASSES_SISTEMAS[chave]}"></span>${NOMES_SISTEMAS[chave]}</span>
-                <span class="meta-inline">${fmtInt(totalAlertas)} · ${lat}</span>
+                <span class="meta-inline">${fmtInt(totalAlertas)} alertas · ${lat}</span>
               </div>
-              <div class="system-kpis">
-                <div><span>FPR</span><strong>${fmtPct(m.fpr, 3)}</strong></div>
+              <div class="system-kpis system-kpis-4">
+                <div><span>Falsos Positivos (FP)</span><strong>${fmtInt(fp)}</strong></div>
+                <div><span>Taxa de FP (FPR)</span><strong>${fmtPct(m.fpr, 3)}</strong></div>
                 <div><span>Precisão</span><strong>${fmtPct(m.precisao, 2)}</strong></div>
-                <div><span>Recall</span><strong>${fmtPct(m.recall, 2)}</strong></div>
+                <div><span>Deteção (Recall)</span><strong>${fmtPct(m.recall, 2)}</strong></div>
               </div>
               ${deltaHtml}
             </div>
@@ -651,7 +633,7 @@
     _renderizarMatrizes(metricas) {
       const container = document.getElementById("grid-matrizes-confusao");
       if (!metricas) return;
-      container.innerHTML = ["motor_sas", "xgboost", "random_forest"]
+      container.innerHTML = ["motor_sas", "xgboost"]
         .map((chave) => {
           const m = metricas[chave];
           if (!m || !m.matriz_confusao) return "";
@@ -660,17 +642,13 @@
             <div class="panel">
               <div class="panel-head">
                 <span class="system-title"><span class="legend-dot ${CLASSES_SISTEMAS[chave]}"></span>${NOMES_SISTEMAS[chave]}</span>
-                <span class="meta-inline">F1 ${fmtPct(m.f1_score, 2)}</span>
+                <span class="meta-inline">Total: ${fmtInt(m.total)}</span>
               </div>
               <div class="matrix-grid">
-                <div class="matrix-cell matrix-tp"><span>TP</span><strong>${fmtInt(mc.tp)}</strong></div>
-                <div class="matrix-cell matrix-fp"><span>FP</span><strong>${fmtInt(mc.fp)}</strong></div>
-                <div class="matrix-cell matrix-fn"><span>FN</span><strong>${fmtInt(mc.fn)}</strong></div>
-                <div class="matrix-cell matrix-tn"><span>TN</span><strong>${fmtInt(mc.tn)}</strong></div>
-              </div>
-              <div class="matrix-foot">
-                <span>ROC-AUC ${m.roc_auc !== null ? fmtNum(m.roc_auc, 4) : "—"}</span>
-                <span>PR-AUC ${m.pr_auc !== null ? fmtNum(m.pr_auc, 4) : "—"}</span>
+                <div class="matrix-cell matrix-tp"><span>Fraude detetada (TP)</span><strong>${fmtInt(mc.tp)}</strong></div>
+                <div class="matrix-cell matrix-fp"><span>Falso positivo (FP)</span><strong>${fmtInt(mc.fp)}</strong></div>
+                <div class="matrix-cell matrix-fn"><span>Fraude perdida (FN)</span><strong>${fmtInt(mc.fn)}</strong></div>
+                <div class="matrix-cell matrix-tn"><span>Legítima aprovada (TN)</span><strong>${fmtInt(mc.tn)}</strong></div>
               </div>
             </div>
           `;
@@ -681,7 +659,7 @@
     _renderizarAmostraAlertas(lista) {
       const tbody = document.getElementById("tbody-amostra-alertas");
       if (!lista || lista.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" class="table-empty">Sem alertas.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="table-empty">Sem alertas.</td></tr>`;
         return;
       }
       tbody.innerHTML = lista
@@ -695,8 +673,6 @@
             <td class="mono">${escaparHtml(a.sas_regra_principal || "—")}</td>
             <td>${badgeAcao(a.xgboost)}</td>
             <td class="mono">${fmtPct(a.xgb_prob, 2)}</td>
-            <td>${badgeAcao(a.random_forest)}</td>
-            <td class="mono">${fmtPct(a.rf_prob, 2)}</td>
           </tr>
         `
         )
@@ -727,57 +703,34 @@
         .join("");
     }
 
-    _renderizarModelosMl(modelosMl) {
-      this._modelosMl = modelosMl;
-      const grid = document.getElementById("grid-modelos-ml");
-      if (!modelosMl || !modelosMl.modelos) {
-        grid.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;">Sem modelos carregados.</div>`;
-        this._graficos.atualizarImportancias(this._modeloImportanciaAtivo, []);
+    _renderizarModeloMl(meta) {
+      const painel = document.getElementById("painel-modelo-ml");
+      if (!painel) return;
+      if (!meta) {
+        painel.innerHTML = `<div class="empty-state">Sem modelo carregado.</div>`;
         return;
       }
-      const ordem = ["xgboost", "random_forest"].filter((k) => modelosMl.modelos[k]);
-      grid.innerHTML = ordem
-        .map((nome) => {
-          const m = modelosMl.modelos[nome];
-          const mv = m.metricas_validacao || {};
-          const mb = m.metricas_bloqueio_validacao || {};
-          return `
-            <div class="panel">
-              <div class="panel-head">
-                <span class="system-title"><span class="legend-dot ${CLASSES_SISTEMAS[nome] || "xgb"}"></span>${NOMES_SISTEMAS[nome] || escaparHtml(nome)}</span>
-                ${nome === modelosMl.modelo_principal ? '<span class="badge badge-blue">Principal</span>' : '<span class="badge badge-neutral">Comparador</span>'}
-              </div>
-              <div class="kv-table">
-                <div class="kv-row"><span>Limiar ALERT</span><strong class="mono">${fmtNum(m.limiar_alerta, 6)}</strong></div>
-                <div class="kv-row"><span>Limiar BLOCK</span><strong class="mono">${fmtNum(m.limiar_bloqueio, 6)}</strong></div>
-                <div class="kv-row"><span>FPR validação</span><strong>${fmtPct(mv.fpr, 3)}</strong></div>
-                <div class="kv-row"><span>Recall / Precisão</span><strong>${fmtPct(mv.recall, 1)} / ${fmtPct(mv.precisao, 1)}</strong></div>
-                <div class="kv-row"><span>ROC-AUC / PR-AUC</span><strong>${fmtNum(mv.roc_auc, 4)} / ${fmtNum(mv.pr_auc, 4)}</strong></div>
-                <div class="kv-row"><span>BLOCK (Prec. / F1)</span><strong>${fmtPct(mb.precisao, 1)} / ${fmtPct(mb.f1_score, 1)}</strong></div>
-                <div class="kv-row"><span>Desbalanceamento</span><strong>${escaparHtml(m.estrategia_desbalanceamento)}</strong></div>
-                <div class="kv-row"><span>Calibração</span><strong>${escaparHtml(m.criterio_calibracao)}</strong></div>
-              </div>
-              <details class="details-clean">
-                <summary>Hiperparâmetros</summary>
-                <pre class="hyper-pre">${escaparHtml(JSON.stringify(m.hiperparametros || {}, null, 2))}</pre>
-              </details>
-            </div>
-          `;
-        })
-        .join("");
-
-      this._selecionarModeloImportancia(this._modeloImportanciaAtivo);
-    }
-
-    _selecionarModeloImportancia(nome) {
-      this._modeloImportanciaAtivo = nome;
-      document.getElementById("btn-imp-xgb").classList.toggle("ativo", nome === "xgboost");
-      document.getElementById("btn-imp-rf").classList.toggle("ativo", nome === "random_forest");
-      const meta =
-        this._modelosMl && this._modelosMl.modelos
-          ? this._modelosMl.modelos[nome]
-          : null;
-      this._graficos.atualizarImportancias(nome, meta ? meta.importancias_top : []);
+      const mv = meta.metricas_validacao || {};
+      const mb = meta.metricas_bloqueio_validacao || {};
+      const fpBloq = mb.matriz_confusao ? mb.matriz_confusao.fp : 0;
+      painel.innerHTML = `
+        <div class="panel">
+          <div class="panel-head">
+            <span class="system-title"><span class="legend-dot xgb"></span>${NOMES_SISTEMAS[meta.nome] || "Motor ML (XGBoost)"}</span>
+            <span class="badge badge-blue">Modelo principal</span>
+          </div>
+          <div class="kv-table">
+            <div class="kv-row"><span>Algoritmo</span><strong>${escaparHtml(meta.algoritmo || "XGBoost")}</strong></div>
+            <div class="kv-row"><span>Treino</span><strong>${fmtInt(meta.total_treino)} (${fmtInt(meta.fraudes_treino)} fraudes)</strong></div>
+            <div class="kv-row"><span>Validação</span><strong>${fmtInt(meta.total_validacao)} (${fmtInt(meta.fraudes_validacao)} fraudes)</strong></div>
+            <div class="kv-row"><span>Faixa de Alerta (ALERT)</span><strong class="mono">&gt;= ${fmtPct(meta.limiar_alerta, 2)}</strong></div>
+            <div class="kv-row"><span>Faixa de Bloqueio (BLOCK)</span><strong class="mono">&gt;= ${fmtPct(meta.limiar_bloqueio, 2)}</strong></div>
+            <div class="kv-row"><span>Validação — Taxa de FP (FPR)</span><strong>${fmtPct(mv.fpr, 3)}</strong></div>
+            <div class="kv-row"><span>Validação — Precisão / Deteção</span><strong>${fmtPct(mv.precisao, 1)} / ${fmtPct(mv.recall, 1)}</strong></div>
+            <div class="kv-row"><span>Bloqueio na validação — Precisão / FP</span><strong>${fmtPct(mb.precisao, 1)} / ${fmtInt(fpBloq)}</strong></div>
+          </div>
+        </div>
+      `;
     }
 
     _solicitarSorteio(tipo) {
@@ -824,7 +777,6 @@
       const grid = document.getElementById("grid-vereditos-unitario");
       const sas = dados.motor_sas;
       const xgb = dados.xgboost;
-      const rf = dados.random_forest;
 
       const cardSas = `
         <div class="system-panel">
@@ -843,31 +795,26 @@
         </div>
       `;
 
-      const cardMl = (titulo, cls, cor, item) => {
-        const pctProb = Math.max(0, Math.min(100, Number(item.probabilidade) * 100));
-        const pctAlerta = Math.max(0, Math.min(100, Number(item.limiar_alerta) * 100));
-        const pctBlock = Math.max(0, Math.min(100, Number(item.limiar_bloqueio) * 100));
-        return `
-          <div class="system-panel">
-            <div class="system-head">
-              <span class="system-title"><span class="legend-dot ${cls}"></span>${titulo}</span>
-              ${badgeAcao(item.acao)}
-            </div>
-            <div style="font-size:20px;font-weight:400;">${fmtPct(item.probabilidade, 4)}</div>
-            <div class="prob-bar">
-              <div class="prob-bar-fill" style="width:${pctProb}%;background:${cor};"></div>
-              <div class="prob-bar-mark" style="left:${pctAlerta}%;" title="ALERT ${item.limiar_alerta}"></div>
-              <div class="prob-bar-mark" style="left:${pctBlock}%;background:#d93025;" title="BLOCK ${item.limiar_bloqueio}"></div>
-            </div>
-            <div class="meta-inline">ALERT ${fmtNum(item.limiar_alerta, 4)} · BLOCK ${fmtNum(item.limiar_bloqueio, 4)} · ${Number(item.latencia_ms).toFixed(4)} ms</div>
+      const pctProb = Math.max(0, Math.min(100, Number(xgb.probabilidade) * 100));
+      const pctAlerta = Math.max(0, Math.min(100, Number(xgb.limiar_alerta) * 100));
+      const pctBlock = Math.max(0, Math.min(100, Number(xgb.limiar_bloqueio) * 100));
+      const cardMl = `
+        <div class="system-panel">
+          <div class="system-head">
+            <span class="system-title"><span class="legend-dot xgb"></span>Motor ML (XGBoost)</span>
+            ${badgeAcao(xgb.acao)}
           </div>
-        `;
-      };
+          <div style="font-size:20px;font-weight:400;">${fmtPct(xgb.probabilidade, 2)}</div>
+          <div class="prob-bar">
+            <div class="prob-bar-fill" style="width:${pctProb}%;background:#0b57d0;"></div>
+            <div class="prob-bar-mark" style="left:${pctAlerta}%;" title="Alerta >= ${fmtPct(xgb.limiar_alerta, 2)}"></div>
+            <div class="prob-bar-mark" style="left:${pctBlock}%;background:#d93025;" title="Bloqueio >= ${fmtPct(xgb.limiar_bloqueio, 2)}"></div>
+          </div>
+          <div class="meta-inline">Alerta &gt;= ${fmtPct(xgb.limiar_alerta, 2)} · Bloqueio &gt;= ${fmtPct(xgb.limiar_bloqueio, 2)} · ${Number(xgb.latencia_ms).toFixed(4)} ms</div>
+        </div>
+      `;
 
-      grid.innerHTML =
-        cardSas +
-        cardMl("XGBoost", "xgb", "#0b57d0", xgb) +
-        cardMl("Random Forest", "rf", "#188038", rf);
+      grid.innerHTML = cardSas + cardMl;
     }
 
     _carregarArquivoLote(arquivo) {
@@ -936,7 +883,7 @@
     _renderizarResultadoLote(dados) {
       document.getElementById("painel-resultado-lote").classList.remove("oculto");
       const resumo = document.getElementById("resumo-lote-sistemas");
-      resumo.innerHTML = ["motor_sas", "xgboost", "random_forest"]
+      resumo.innerHTML = ["motor_sas", "xgboost"]
         .map((chave) => {
           const item = dados.resumo[chave];
           if (!item) return "";
@@ -948,9 +895,9 @@
                 <span class="meta-inline">${Number(item.latencia_media_ms).toFixed(4)} ms</span>
               </div>
               <div class="system-kpis">
-                <div><span>APPROVE</span><strong>${fmtInt(ac.APPROVE)}</strong></div>
-                <div><span>ALERT</span><strong>${fmtInt(ac.ALERT)}</strong></div>
-                <div><span>BLOCK</span><strong>${fmtInt(ac.BLOCK)}</strong></div>
+                <div><span>Aprovar</span><strong>${fmtInt(ac.APPROVE)}</strong></div>
+                <div><span>Alertar</span><strong>${fmtInt(ac.ALERT)}</strong></div>
+                <div><span>Bloquear</span><strong>${fmtInt(ac.BLOCK)}</strong></div>
               </div>
             </div>
           `;
@@ -975,8 +922,6 @@
             <td class="mono">${escaparHtml(item.motor_sas.regra_principal || "—")}</td>
             <td>${badgeAcao(item.xgboost.acao)}</td>
             <td class="mono">${fmtPct(item.xgboost.probabilidade, 2)}</td>
-            <td>${badgeAcao(item.random_forest.acao)}</td>
-            <td class="mono">${fmtPct(item.random_forest.probabilidade, 2)}</td>
           </tr>
         `
         )
@@ -1015,7 +960,7 @@
       const tbodyMet = document.getElementById("tbody-metricas-auditoria");
       const mets = dados.metricas_motores || [];
       if (mets.length === 0) {
-        tbodyMet.innerHTML = `<tr><td colspan="9" class="table-empty">Sem métricas.</td></tr>`;
+        tbodyMet.innerHTML = `<tr><td colspan="6" class="table-empty">Sem métricas.</td></tr>`;
       } else {
         tbodyMet.innerHTML = mets
           .map(
@@ -1027,9 +972,6 @@
               <td>${fmtPct(m.fpr, 3)}</td>
               <td>${fmtPct(m.precisao, 2)}</td>
               <td>${fmtPct(m.recall, 2)}</td>
-              <td>${fmtPct(m.f1_score, 2)}</td>
-              <td>${m.roc_auc !== null ? fmtNum(m.roc_auc, 4) : "—"}</td>
-              <td>${m.pr_auc !== null ? fmtNum(m.pr_auc, 4) : "—"}</td>
             </tr>
           `
           )

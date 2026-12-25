@@ -54,7 +54,7 @@ class ConfiguracaoFrontend:
     @classmethod
     def criar_parser(cls) -> argparse.ArgumentParser:
         parser = argparse.ArgumentParser(
-            description="Painel web local do Projeto MIC (SAS vs. XGBoost vs. Random Forest)"
+            description="Painel web local do Projeto MIC (Motor SAS vs. Motor ML (XGBoost))"
         )
         grupo_modo = parser.add_mutually_exclusive_group()
         grupo_modo.add_argument(

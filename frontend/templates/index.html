@@ -120,7 +120,7 @@
         <div class="grid-overview">
           <div class="panel">
             <div class="panel-head">
-              <h2 class="panel-title">Estratificação 80 / 20</h2>
+              <h2 class="panel-title">Divisão Treino / Teste (80 / 20)</h2>
             </div>
             <div class="chart-box chart-short" id="grafico-estratificacao"></div>
             <div class="foot-note" id="resumo-estratificacao-texto"></div>
@@ -130,23 +130,6 @@
             <div class="panel-head">
               <h2 class="panel-title">Treino dos motores</h2>
               <button type="button" class="btn-primary btn-sm" id="btn-treinar">Iniciar treino</button>
-            </div>
-
-            <div class="grid-2" style="margin-bottom: 16px;">
-              <div class="field">
-                <label for="select-estrategia">Desbalanceamento</label>
-                <select id="select-estrategia">
-                  <option value="pesos_classe" selected>Pesos por classe</option>
-                  <option value="smote">SMOTE</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="select-criterio">Calibração</label>
-                <select id="select-criterio">
-                  <option value="recall_minimo" selected>Recall &ge; 85% + F1</option>
-                  <option value="f1_maximo">F1 máximo</option>
-                </select>
-              </div>
             </div>
 
             <div class="progress-row">
@@ -218,7 +201,7 @@
           </div>
         </div>
 
-        <div class="grid-3" id="faixa-comparativa-sistemas">
+        <div class="grid-2" id="faixa-comparativa-sistemas">
           <div class="empty-state" style="grid-column: 1 / -1;">
             Sem simulação em curso.
           </div>
@@ -226,11 +209,11 @@
 
         <div class="grid-2">
           <div class="panel">
-            <div class="panel-head"><h2 class="panel-title">FPR (%)</h2></div>
+            <div class="panel-head"><h2 class="panel-title">Taxa de Falsos Positivos (FPR %)</h2></div>
             <div class="chart-box" id="grafico-fpr-tempo-real"></div>
           </div>
           <div class="panel">
-            <div class="panel-head"><h2 class="panel-title">Precisão e Recall (%)</h2></div>
+            <div class="panel-head"><h2 class="panel-title">Precisão e Taxa de Deteção (%)</h2></div>
             <div class="chart-box" id="grafico-precisao-recall"></div>
           </div>
         </div>
@@ -246,7 +229,7 @@
           </div>
         </div>
 
-        <div class="grid-3" id="grid-matrizes-confusao"></div>
+        <div class="grid-2" id="grid-matrizes-confusao"></div>
 
         <div class="panel">
           <div class="panel-head"><h2 class="panel-title">Alertas do último lote</h2></div>
@@ -257,16 +240,14 @@
                   <th>Índice</th>
                   <th>Montante</th>
                   <th>Real</th>
-                  <th>SAS</th>
+                  <th>Motor SAS</th>
                   <th>Regra</th>
-                  <th>XGBoost</th>
-                  <th>Prob.</th>
-                  <th>Random Forest</th>
-                  <th>Prob.</th>
+                  <th>Motor ML (XGBoost)</th>
+                  <th>Risco</th>
                 </tr>
               </thead>
               <tbody id="tbody-amostra-alertas">
-                <tr><td colspan="9" class="table-empty">Sem alertas.</td></tr>
+                <tr><td colspan="7" class="table-empty">Sem alertas.</td></tr>
               </tbody>
             </table>
           </div>
@@ -300,21 +281,10 @@
           </div>
         </div>
 
-        <div class="grid-2" id="grid-modelos-ml">
-          <div class="empty-state" style="grid-column: 1 / -1;">
-            Sem modelos carregados.
+        <div id="painel-modelo-ml">
+          <div class="empty-state">
+            Sem modelo carregado.
           </div>
-        </div>
-
-        <div class="panel">
-          <div class="panel-head">
-            <h2 class="panel-title">Top-10 atributos</h2>
-            <div class="segmented">
-              <button type="button" class="ativo" id="btn-imp-xgb">XGBoost</button>
-              <button type="button" id="btn-imp-rf">Random Forest</button>
-            </div>
-          </div>
-          <div class="chart-box chart-tall" id="grafico-importancias"></div>
         </div>
       </section>
 
@@ -362,7 +332,7 @@
             </div>
 
             <details class="details-clean">
-              <summary>Sensores V1 – V28</summary>
+              <summary>Indicadores anonimizados V1 – V28</summary>
               <div class="sensors-grid" id="grade-sensores-v"></div>
             </details>
 
@@ -372,7 +342,7 @@
             </div>
           </form>
 
-          <div class="grid-3" id="grid-vereditos-unitario"></div>
+          <div class="grid-2" id="grid-vereditos-unitario"></div>
         </div>
 
         <div id="painel-tx-lote" class="aba-painel oculto" style="gap: 16px;">
@@ -400,7 +370,7 @@
           </div>
 
           <div id="painel-resultado-lote" class="oculto" style="display:flex; flex-direction:column; gap:14px;">
-            <div class="grid-3" id="resumo-lote-sistemas"></div>
+            <div class="grid-2" id="resumo-lote-sistemas"></div>
             <div class="warn-bar oculto" id="aviso-lote-truncado"></div>
             <div class="panel">
               <div class="table-wrap">
@@ -409,12 +379,10 @@
                     <tr>
                       <th>#</th>
                       <th>Montante</th>
-                      <th>SAS</th>
+                      <th>Motor SAS</th>
                       <th>Regra</th>
-                      <th>XGBoost</th>
-                      <th>Prob.</th>
-                      <th>Random Forest</th>
-                      <th>Prob.</th>
+                      <th>Motor ML (XGBoost)</th>
+                      <th>Risco</th>
                     </tr>
                   </thead>
                   <tbody id="tbody-resultado-lote"></tbody>
@@ -462,25 +430,22 @@
                 <thead>
                   <tr>
                     <th>Motor</th>
-                    <th>TP</th>
-                    <th>FP</th>
-                    <th>FPR</th>
-                    <th>Prec.</th>
-                    <th>Rec.</th>
-                    <th>F1</th>
-                    <th>ROC</th>
-                    <th>PR</th>
+                    <th>Fraudes (TP)</th>
+                    <th>Falsos Positivos (FP)</th>
+                    <th>Taxa de FP (FPR)</th>
+                    <th>Precisão</th>
+                    <th>Deteção (Recall)</th>
                   </tr>
                 </thead>
                 <tbody id="tbody-metricas-auditoria">
-                  <tr><td colspan="9" class="table-empty">Sem métricas.</td></tr>
+                  <tr><td colspan="6" class="table-empty">Sem métricas.</td></tr>
                 </tbody>
               </table>
             </div>
           </div>
 
           <div class="panel">
-            <div class="panel-head"><h2 class="panel-title">Disparos SAS (TP vs. FP)</h2></div>
+            <div class="panel-head"><h2 class="panel-title">Disparos SAS (Fraudes vs. Falsos Positivos)</h2></div>
             <div class="chart-box chart-short" id="grafico-auditoria-regras"></div>
           </div>
         </div>
@@ -494,10 +459,10 @@
                   <th>Índice</th>
                   <th>Montante</th>
                   <th>Real</th>
-                  <th>SAS</th>
+                  <th>Motor SAS</th>
                   <th>Regra</th>
-                  <th>ML</th>
-                  <th>Prob.</th>
+                  <th>Motor ML</th>
+                  <th>Risco</th>
                   <th>Lat. SAS</th>
                   <th>Lat. ML</th>
                 </tr>

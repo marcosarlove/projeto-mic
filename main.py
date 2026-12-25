@@ -30,7 +30,7 @@ class AplicacaoBackend:
     @staticmethod
     def construir_parser() -> argparse.ArgumentParser:
         parser = argparse.ArgumentParser(
-            description="Servidor WebSocket do Projeto MIC (SAS vs. XGBoost vs. Random Forest)"
+            description="Servidor WebSocket do Projeto MIC (Motor SAS vs. Motor ML (XGBoost))"
         )
         parser.add_argument(
             "--host",

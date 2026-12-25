@@ -97,7 +97,6 @@ class TesteServidorWebSocketPontaAPonta(unittest.IsolatedAsyncioTestCase):
 
         self._fabrica_ml = lambda **kwargs: TreinadorML(
             n_estimadores_xgb=15,
-            n_estimadores_rf=15,
             **kwargs,
         )
         self.coordenador = CoordenadorMotores(
@@ -157,10 +156,7 @@ class TesteServidorWebSocketPontaAPonta(unittest.IsolatedAsyncioTestCase):
 
             concluido = eventos_treino[-1]["dados"]
             self.assertEqual(len(concluido["politicas_sas"]["regras"]), 5)
-            self.assertEqual(
-                set(concluido["modelos_ml"]["modelos"].keys()),
-                {"xgboost", "random_forest"},
-            )
+            self.assertEqual(concluido["modelo_ml"]["nome"], "xgboost")
             self.assertEqual(concluido["resumo_estratificacao"]["teste"]["total"], 46)
 
             # Nova instancia sobre o mesmo diretorio temporario deve carregar cache.
@@ -196,8 +192,9 @@ class TesteServidorWebSocketPontaAPonta(unittest.IsolatedAsyncioTestCase):
             )
             res_tx = (await self._aguardar_evento(ws, "resultado_transacao"))[-1]["dados"]
             self.assertIsNotNone(res_tx["execucao_id"])
-            for sistema in ("motor_sas", "xgboost", "random_forest"):
+            for sistema in ("motor_sas", "xgboost"):
                 self.assertIn(res_tx[sistema]["acao"], ("APPROVE", "ALERT", "BLOCK"))
+            self.assertNotIn("random_forest", res_tx)
 
             await ws.send(
                 json.dumps(
@@ -241,10 +238,12 @@ class TesteServidorWebSocketPontaAPonta(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(final["total_processadas"], 46)
             self.assertEqual(
                 set(final["metricas"].keys()),
-                {"motor_sas", "xgboost", "random_forest"},
+                {"motor_sas", "xgboost"},
             )
-            self.assertIsNotNone(final["metricas"]["xgboost"]["roc_auc"])
-            self.assertIsNotNone(final["metricas"]["random_forest"]["pr_auc"])
+            self.assertEqual(
+                set(final["metricas"]["xgboost"].keys()),
+                {"matriz_confusao", "total", "fpr", "precisao", "recall"},
+            )
 
             # Auditoria paginada e metricas dos 3 sistemas gravadas no SQLite.
             await ws.send(
@@ -265,9 +264,7 @@ class TesteServidorWebSocketPontaAPonta(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(aud["avaliacoes"]["total"], 46)
             self.assertEqual(len(aud["avaliacoes"]["itens"]), 20)
             motores_gravados = {m["motor"] for m in aud["metricas_motores"]}
-            self.assertEqual(
-                motores_gravados, {"motor_sas", "xgboost", "random_forest"}
-            )
+            self.assertEqual(motores_gravados, {"motor_sas", "xgboost"})
 
 
 class TesteAplicacaoBackendCLI(unittest.TestCase):

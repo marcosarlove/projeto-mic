@@ -13,26 +13,17 @@ from .treinador import CallbackProgresso, TreinadorML
 
 
 class MotorML:
-    """Orquestra inferencia, comparacao e persistencia de XGBoost e Random Forest."""
+    """Orquestra inferencia e persistencia do Motor ML (XGBoost)."""
 
     def __init__(
         self,
         preprocessador: PreprocessadorML,
-        modelos: Mapping[str, object],
-        metadados: Mapping[str, MetadadosModeloML],
-        modelo_principal: str = TreinadorML.MODELO_PRINCIPAL,
+        modelo: object,
+        metadados: MetadadosModeloML,
     ) -> None:
-        if not modelos:
-            raise ValueError("MotorML exige ao menos um modelo treinado")
-        if set(modelos.keys()) != set(metadados.keys()):
-            raise ValueError("Os nomes em modelos e metadados devem coincidir")
-        if modelo_principal not in modelos:
-            raise ValueError(f"Modelo principal inexistente: {modelo_principal}")
-
         self._preprocessador = preprocessador
-        self._modelos = dict(modelos)
-        self._metadados = dict(metadados)
-        self._modelo_principal = modelo_principal
+        self._modelo = modelo
+        self._metadados = metadados
 
     @classmethod
     def treinar_e_criar(
@@ -46,33 +37,22 @@ class MotorML:
         artefato = executor.treinar(X_treino, y_treino, ao_progredir=ao_progredir)
         return cls(
             preprocessador=artefato.preprocessador,
-            modelos=artefato.modelos,
+            modelo=artefato.modelo,
             metadados=artefato.metadados,
-            modelo_principal=executor.MODELO_PRINCIPAL,
         )
 
     @property
-    def modelo_principal(self) -> str:
-        return self._modelo_principal
+    def nome_modelo(self) -> str:
+        return self._metadados.nome
 
     @property
-    def nomes_modelos(self) -> tuple[str, ...]:
-        return tuple(self._modelos.keys())
-
-    @property
-    def metadados(self) -> dict[str, MetadadosModeloML]:
-        return dict(self._metadados)
-
-    def _obter_modelo(self, nome: str | None) -> tuple[str, object]:
-        escolhido = nome if nome is not None else self._modelo_principal
-        if escolhido not in self._modelos:
-            raise ValueError(f"Modelo desconhecido: {escolhido}")
-        return escolhido, self._modelos[escolhido]
+    def metadados(self) -> MetadadosModeloML:
+        return self._metadados
 
     def _classificar_probabilidade(
-        self, nome_modelo: str, probabilidade: float, latencia_ms: float
+        self, probabilidade: float, latencia_ms: float
     ) -> DecisaoML:
-        meta = self._metadados[nome_modelo]
+        meta = self._metadados
         prob = float(probabilidade)
         if prob >= meta.limiar_bloqueio:
             decisao = 1
@@ -84,7 +64,7 @@ class MotorML:
             decisao = 0
             acao = AcaoML.APROVAR
         return DecisaoML(
-            modelo=nome_modelo,
+            modelo=meta.nome,
             decisao=decisao,
             acao=acao,
             probabilidade=prob,
@@ -93,73 +73,28 @@ class MotorML:
             latencia_ms=latencia_ms,
         )
 
-    def avaliar(
-        self, transacao: Mapping[str, float], modelo: str | None = None
-    ) -> DecisaoML:
-        nome, estimador = self._obter_modelo(modelo)
+    def avaliar(self, transacao: Mapping[str, float]) -> DecisaoML:
         inicio = time.perf_counter()
         matriz = self._preprocessador.transformar(transacao)
-        prob = float(estimador.predict_proba(matriz)[0, 1])
+        prob = float(self._modelo.predict_proba(matriz)[0, 1])
         latencia_ms = (time.perf_counter() - inicio) * 1000.0
-        return self._classificar_probabilidade(nome, prob, latencia_ms)
-
-    def avaliar_todos(
-        self, transacao: Mapping[str, float]
-    ) -> dict[str, DecisaoML]:
-        inicio_prep = time.perf_counter()
-        matriz = self._preprocessador.transformar(transacao)
-        prep_ms = (time.perf_counter() - inicio_prep) * 1000.0
-
-        resultados = {}
-        for nome, estimador in self._modelos.items():
-            inicio = time.perf_counter()
-            prob = float(estimador.predict_proba(matriz)[0, 1])
-            latencia_ms = prep_ms + (time.perf_counter() - inicio) * 1000.0
-            resultados[nome] = self._classificar_probabilidade(nome, prob, latencia_ms)
-        return resultados
+        return self._classificar_probabilidade(prob, latencia_ms)
 
     def avaliar_lote(
-        self,
-        transacoes: pd.DataFrame | Iterable[Mapping[str, float]],
-        modelo: str | None = None,
+        self, transacoes: pd.DataFrame | Iterable[Mapping[str, float]]
     ) -> list[DecisaoML]:
-        nome, estimador = self._obter_modelo(modelo)
         inicio = time.perf_counter()
         matriz = self._preprocessador.transformar(transacoes)
-        probs = np.asarray(estimador.predict_proba(matriz)[:, 1], dtype=np.float64)
+        probs = np.asarray(self._modelo.predict_proba(matriz)[:, 1], dtype=np.float64)
         total_ms = (time.perf_counter() - inicio) * 1000.0
         latencia_unit = total_ms / len(probs)
         return [
-            self._classificar_probabilidade(nome, float(prob), latencia_unit)
+            self._classificar_probabilidade(float(prob), latencia_unit)
             for prob in probs
         ]
 
-    def avaliar_lote_todos(
-        self, transacoes: pd.DataFrame | Iterable[Mapping[str, float]]
-    ) -> dict[str, list[DecisaoML]]:
-        inicio_prep = time.perf_counter()
-        matriz = self._preprocessador.transformar(transacoes)
-        prep_ms = (time.perf_counter() - inicio_prep) * 1000.0
-
-        resultados = {}
-        for nome, estimador in self._modelos.items():
-            inicio = time.perf_counter()
-            probs = np.asarray(estimador.predict_proba(matriz)[:, 1], dtype=np.float64)
-            total_ms = prep_ms + (time.perf_counter() - inicio) * 1000.0
-            latencia_unit = total_ms / len(probs)
-            resultados[nome] = [
-                self._classificar_probabilidade(nome, float(prob), latencia_unit)
-                for prob in probs
-            ]
-        return resultados
-
-    def descrever_modelos(self) -> dict:
-        return {
-            "modelo_principal": self._modelo_principal,
-            "modelos": {
-                nome: meta.para_dicionario() for nome, meta in self._metadados.items()
-            },
-        }
+    def descrever_modelo(self) -> dict:
+        return self._metadados.para_dicionario()
 
     def salvar(self, diretorio: str | Path) -> Path:
         destino = Path(diretorio)
@@ -167,10 +102,9 @@ class MotorML:
         joblib.dump(
             self._preprocessador, destino / "preprocessador.joblib", compress=3
         )
-        for nome, estimador in self._modelos.items():
-            joblib.dump(estimador, destino / f"{nome}.joblib", compress=3)
+        joblib.dump(self._modelo, destino / f"{self.nome_modelo}.joblib", compress=3)
 
-        conteudo = json.dumps(self.descrever_modelos(), indent=2, ensure_ascii=False)
+        conteudo = json.dumps(self.descrever_modelo(), indent=2, ensure_ascii=False)
         (destino / "metadados_ml.json").write_text(conteudo, encoding="utf-8")
         return destino
 
@@ -183,17 +117,19 @@ class MotorML:
                 f"Metadados do Motor ML nao encontrados em {arquivo_meta}"
             )
         dados = json.loads(arquivo_meta.read_text(encoding="utf-8"))
-        preprocessador = joblib.load(origem / "preprocessador.joblib")
+        # Compatibilidade com metadados gerados antes da simplificacao para modelo unico.
+        if "modelos" in dados and isinstance(dados["modelos"], dict):
+            principal = str(dados.get("modelo_principal", TreinadorML.MODELO_PRINCIPAL))
+            bruto_meta = dados["modelos"][principal]
+        else:
+            bruto_meta = dados
 
-        modelos = {}
-        metadados = {}
-        for nome, bruto in dados["modelos"].items():
-            modelos[nome] = joblib.load(origem / f"{nome}.joblib")
-            metadados[nome] = MetadadosModeloML.de_dicionario(bruto)
+        metadados = MetadadosModeloML.de_dicionario(bruto_meta)
+        preprocessador = joblib.load(origem / "preprocessador.joblib")
+        modelo = joblib.load(origem / f"{metadados.nome}.joblib")
 
         return cls(
             preprocessador=preprocessador,
-            modelos=modelos,
+            modelo=modelo,
             metadados=metadados,
-            modelo_principal=str(dados["modelo_principal"]),
         )

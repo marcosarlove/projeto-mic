@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -87,10 +88,7 @@ class TesteMotorML(unittest.TestCase):
     def setUp(self) -> None:
         self.X, self.y = gerar_dados_sinteticos()
         self.eventos: list[tuple[int, str]] = []
-        self.treinador = TreinadorML(
-            n_estimadores_xgb=20,
-            n_estimadores_rf=20,
-        )
+        self.treinador = TreinadorML(n_estimadores_xgb=20)
         self.motor = MotorML.treinar_e_criar(
             self.X,
             self.y,
@@ -98,23 +96,36 @@ class TesteMotorML(unittest.TestCase):
             treinador=self.treinador,
         )
 
-    def test_treina_dois_modelos_com_metadados_e_progresso(self) -> None:
-        self.assertEqual(self.motor.modelo_principal, "xgboost")
-        self.assertEqual(self.motor.nomes_modelos, ("xgboost", "random_forest"))
+    def test_treina_modelo_unico_com_metadados_e_progresso(self) -> None:
+        self.assertEqual(self.motor.nome_modelo, "xgboost")
         self.assertEqual(self.eventos[-1][0], 100)
 
-        descricao = self.motor.descrever_modelos()
-        for nome in ("xgboost", "random_forest"):
-            meta = descricao["modelos"][nome]
-            self.assertEqual(meta["estrategia_desbalanceamento"], "pesos_classe")
-            self.assertEqual(meta["criterio_calibracao"], "recall_minimo")
-            self.assertGreater(meta["limiar_alerta"], 0.0)
-            self.assertGreater(meta["limiar_bloqueio"], meta["limiar_alerta"])
-            self.assertLess(meta["limiar_bloqueio"], 1.0)
-            self.assertIsNotNone(meta["metricas_validacao"]["roc_auc"])
-            self.assertIsNotNone(meta["metricas_validacao"]["pr_auc"])
-            self.assertIsNotNone(meta["metricas_bloqueio_validacao"]["f1_score"])
-            self.assertEqual(len(meta["importancias_top"]), 10)
+        meta = self.motor.descrever_modelo()
+        self.assertEqual(meta["nome"], "xgboost")
+        self.assertEqual(meta["algoritmo"], "XGBoost")
+        self.assertGreater(meta["limiar_alerta"], 0.0)
+        self.assertGreater(meta["limiar_bloqueio"], meta["limiar_alerta"])
+        self.assertLess(meta["limiar_bloqueio"], 1.0)
+        self.assertEqual(
+            set(meta.keys()),
+            {
+                "nome",
+                "algoritmo",
+                "treinado_em",
+                "total_treino",
+                "fraudes_treino",
+                "total_validacao",
+                "fraudes_validacao",
+                "limiar_alerta",
+                "limiar_bloqueio",
+                "metricas_validacao",
+                "metricas_bloqueio_validacao",
+            },
+        )
+        self.assertEqual(
+            set(meta["metricas_validacao"].keys()),
+            {"matriz_confusao", "total", "fpr", "precisao", "recall"},
+        )
 
     def test_inferencia_unitaria_lote_e_ignorancia_de_class(self) -> None:
         legit = self.X.iloc[0].to_dict()
@@ -129,12 +140,6 @@ class TesteMotorML(unittest.TestCase):
         self.assertEqual(dec_fraude.decisao, 1)
         self.assertIn(dec_fraude.acao, (AcaoML.ALERTAR, AcaoML.BLOQUEAR))
 
-        todos = self.motor.avaliar_todos(fraude)
-        self.assertEqual(set(todos.keys()), {"xgboost", "random_forest"})
-        self.assertAlmostEqual(
-            todos["xgboost"].probabilidade, dec_fraude.probabilidade, places=6
-        )
-
         fatia_df = self.X.iloc[[0, 1, -2, -1]]
         fatia_dicts = fatia_df.to_dict(orient="records")
         lote_df = self.motor.avaliar_lote(fatia_df)
@@ -144,34 +149,25 @@ class TesteMotorML(unittest.TestCase):
             self.assertAlmostEqual(a.probabilidade, b.probabilidade, places=6)
             self.assertEqual(a.acao, b.acao)
 
-        lote_todos = self.motor.avaliar_lote_todos(fatia_df)
-        self.assertEqual(set(lote_todos.keys()), {"xgboost", "random_forest"})
-        self.assertEqual(len(lote_todos["xgboost"]), 4)
-        self.assertEqual(len(lote_todos["random_forest"]), 4)
-
     def test_tres_estados_operacionais_exatos(self) -> None:
         prep = PreprocessadorML().ajustar(self.X)
         meta = MetadadosModeloML(
             nome="xgboost",
-            algoritmo="Teste",
-            treinado_em="2026-12-23T00:00:00+00:00",
+            algoritmo="XGBoost",
+            treinado_em="2026-12-25T00:00:00+00:00",
             total_treino=100,
             fraudes_treino=10,
             total_validacao=20,
             fraudes_validacao=2,
-            estrategia_desbalanceamento="pesos_classe",
-            criterio_calibracao="recall_minimo",
             limiar_alerta=0.40,
             limiar_bloqueio=0.85,
-            hiperparametros={},
             metricas_validacao={},
             metricas_bloqueio_validacao={},
-            importancias_top=(),
         )
         motor_fixo = MotorML(
             preprocessador=prep,
-            modelos={"xgboost": _EstimadorFixo([0.20, 0.55, 0.90])},
-            metadados={"xgboost": meta},
+            modelo=_EstimadorFixo([0.20, 0.55, 0.90]),
+            metadados=meta,
         )
         decisoes = motor_fixo.avaliar_lote(self.X.iloc[:3])
         self.assertEqual([d.acao for d in decisoes], [
@@ -185,62 +181,59 @@ class TesteMotorML(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             destino = Path(tmp) / "artefactos_ml"
             self.motor.salvar(destino)
-            recarregado = MotorML.de_diretorio(destino)
+            self.assertTrue((destino / "xgboost.joblib").exists())
+            self.assertFalse((destino / "random_forest.joblib").exists())
 
+            recarregado = MotorML.de_diretorio(destino)
             self.assertEqual(
-                self.motor.descrever_modelos(),
-                recarregado.descrever_modelos(),
+                self.motor.descrever_modelo(),
+                recarregado.descrever_modelo(),
             )
             amostra = self.X.iloc[[0, -1]]
-            orig = self.motor.avaliar_lote_todos(amostra)
-            rec = recarregado.avaliar_lote_todos(amostra)
-            for nome in ("xgboost", "random_forest"):
-                for a, b in zip(orig[nome], rec[nome]):
-                    self.assertAlmostEqual(a.probabilidade, b.probabilidade, places=6)
-                    self.assertEqual(a.acao, b.acao)
+            orig = self.motor.avaliar_lote(amostra)
+            rec = recarregado.avaliar_lote(amostra)
+            for a, b in zip(orig, rec):
+                self.assertAlmostEqual(a.probabilidade, b.probabilidade, places=6)
+                self.assertEqual(a.acao, b.acao)
 
-    def test_estrategia_smote_opcional(self) -> None:
-        treinador_smote = TreinadorML(
-            estrategia_desbalanceamento="smote",
-            n_estimadores_xgb=15,
-            n_estimadores_rf=15,
-        )
-        X_desb, y_desb = gerar_dados_sinteticos(total_legit=300, total_fraude=12)
-        motor = MotorML.treinar_e_criar(X_desb, y_desb, treinador=treinador_smote)
-        desc = motor.descrever_modelos()
-        self.assertEqual(
-            desc["modelos"]["xgboost"]["estrategia_desbalanceamento"], "smote"
-        )
+    def test_compatibilidade_metadados_legados(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            destino = Path(tmp) / "artefactos_legados"
+            self.motor.salvar(destino)
+            meta_atual = json.loads(
+                (destino / "metadados_ml.json").read_text(encoding="utf-8")
+            )
+            meta_atual["estrategia_desbalanceamento"] = "pesos_classe"
+            meta_atual["hiperparametros"] = {"n_estimators": 20}
+            meta_atual["importancias_top"] = [{"atributo": "V14", "importancia": 0.5}]
+            legado = {
+                "modelo_principal": "xgboost",
+                "modelos": {"xgboost": meta_atual},
+            }
+            (destino / "metadados_ml.json").write_text(
+                json.dumps(legado, indent=2), encoding="utf-8"
+            )
 
-    def test_criterio_f1_maximo_opcional(self) -> None:
-        treinador_f1 = TreinadorML(
-            criterio_calibracao="f1_maximo",
-            n_estimadores_xgb=15,
-            n_estimadores_rf=15,
-        )
-        motor = MotorML.treinar_e_criar(self.X, self.y, treinador=treinador_f1)
-        desc = motor.descrever_modelos()
-        for nome in ("xgboost", "random_forest"):
-            meta = desc["modelos"][nome]
-            self.assertEqual(meta["criterio_calibracao"], "f1_maximo")
-            self.assertGreater(meta["limiar_bloqueio"], meta["limiar_alerta"])
-            self.assertLess(meta["limiar_bloqueio"], 1.0)
+            recarregado = MotorML.de_diretorio(destino)
+            self.assertEqual(recarregado.nome_modelo, "xgboost")
+            self.assertNotIn("importancias_top", recarregado.descrever_modelo())
+            self.assertEqual(len(recarregado.avaliar_lote(self.X.iloc[:2])), 2)
 
     def test_validacoes_de_erro(self) -> None:
         with self.assertRaises(ValueError):
-            TreinadorML(estrategia_desbalanceamento="invalida")
+            TreinadorML(proporcao_validacao=0.6)
 
         with self.assertRaises(ValueError):
-            TreinadorML(criterio_calibracao="invalido")
+            TreinadorML(recall_alvo=0.2)
+
+        with self.assertRaises(ValueError):
+            TreinadorML(n_estimadores_xgb=0)
 
         with self.assertRaises(ValueError):
             TreinadorML().treinar(self.X, [0] * len(self.X))
 
         with self.assertRaises(ValueError):
             TreinadorML().treinar(self.X, [0] * 10)
-
-        with self.assertRaises(ValueError):
-            self.motor.avaliar(self.X.iloc[0].to_dict(), modelo="inexistente")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,6 @@
 from .modelos import (
     AcaoML,
     DecisaoML,
-    ImportanciaAtributo,
     MetadadosModeloML,
 )
 from .motor import MotorML
@@ -12,7 +11,6 @@ __all__ = [
     "AcaoML",
     "ArtefatoTreinadoML",
     "DecisaoML",
-    "ImportanciaAtributo",
     "MetadadosModeloML",
     "MotorML",
     "PreprocessadorML",

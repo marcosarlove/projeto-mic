@@ -123,29 +123,27 @@ class TesteCarregadorDados(unittest.TestCase):
 
 
 class TesteMetricas(unittest.TestCase):
-    def test_calculo_completo_com_probabilidades(self) -> None:
+    def test_calculo_completo(self) -> None:
         y_real = [0, 0, 0, 1, 1]
         y_pred = [0, 1, 0, 1, 0]
-        probs = [0.1, 0.7, 0.2, 0.9, 0.4]
 
-        m = CalculadorMetricas.calcular(y_real, y_pred, probabilidades=probs)
+        m = CalculadorMetricas.calcular(y_real, y_pred)
         self.assertEqual((m.tp, m.fp, m.tn, m.fn), (1, 1, 2, 1))
         self.assertAlmostEqual(m.fpr, 1 / 3)
         self.assertAlmostEqual(m.precisao, 0.5)
         self.assertAlmostEqual(m.recall, 0.5)
-        self.assertAlmostEqual(m.f1_score, 0.5)
-        self.assertAlmostEqual(m.acuracia, 0.6)
-        self.assertIsNotNone(m.roc_auc)
-        self.assertIsNotNone(m.pr_auc)
+        self.assertEqual(
+            set(m.para_dicionario().keys()),
+            {"matriz_confusao", "total", "fpr", "precisao", "recall"},
+        )
 
-    def test_sem_probabilidades_e_acumulador(self) -> None:
+    def test_acumulador_incremental(self) -> None:
         acum = AcumuladorMetricas()
         acum.atualizar([0, 0, 1], [0, 1, 1])
         acum.atualizar([0, 1], [0, 0])
 
         direto = CalculadorMetricas.calcular([0, 0, 1, 0, 1], [0, 1, 1, 0, 0])
         self.assertEqual(acum.atual(), direto)
-        self.assertIsNone(direto.roc_auc)
 
         acum.reiniciar()
         zerado = acum.atual()
@@ -241,6 +239,71 @@ class TesteRepositorioSQLite(unittest.TestCase):
             metricas_salvas = repo.obter_metricas_execucao(exec_id)
             self.assertEqual(len(metricas_salvas), 1)
             self.assertEqual(metricas_salvas[0]["motor"], "motor_sas")
+            self.assertNotIn("f1_score", metricas_salvas[0])
+            self.assertNotIn("roc_auc", metricas_salvas[0])
+
+    def test_migracao_esquema_legado_metricas_motores(self) -> None:
+        import sqlite3
+
+        with tempfile.TemporaryDirectory() as tmp:
+            caminho_db = Path(tmp) / "auditoria_legada.db"
+            conn = sqlite3.connect(caminho_db)
+            conn.executescript(
+                """
+                CREATE TABLE execucoes (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    iniciada_em TEXT NOT NULL,
+                    finalizada_em TEXT,
+                    tipo TEXT NOT NULL,
+                    total_processadas INTEGER NOT NULL DEFAULT 0,
+                    status TEXT NOT NULL,
+                    resumo_json TEXT
+                );
+                CREATE TABLE metricas_motores (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    execucao_id INTEGER NOT NULL,
+                    motor TEXT NOT NULL,
+                    tp INTEGER NOT NULL,
+                    fp INTEGER NOT NULL,
+                    tn INTEGER NOT NULL,
+                    fn INTEGER NOT NULL,
+                    fpr REAL NOT NULL,
+                    precisao REAL NOT NULL,
+                    recall REAL NOT NULL,
+                    f1_score REAL NOT NULL,
+                    acuracia REAL NOT NULL,
+                    roc_auc REAL,
+                    pr_auc REAL,
+                    latencia_media_ms REAL NOT NULL DEFAULT 0.0,
+                    registrada_em TEXT NOT NULL
+                );
+                INSERT INTO execucoes (id, iniciada_em, tipo, total_processadas, status)
+                VALUES (1, '2026-12-23T00:00:00+00:00', 'simulacao_teste', 10, 'concluida');
+                INSERT INTO metricas_motores VALUES
+                    (1, 1, 'motor_sas', 8, 2, 80, 2, 0.024, 0.8, 0.8, 0.8, 0.96, NULL, NULL, 0.02, '2026-12-23T00:00:01+00:00'),
+                    (2, 1, 'xgboost', 8, 1, 81, 2, 0.012, 0.89, 0.8, 0.84, 0.97, 0.98, 0.88, 0.05, '2026-12-23T00:00:01+00:00'),
+                    (3, 1, 'random_forest', 8, 1, 81, 2, 0.012, 0.89, 0.8, 0.84, 0.97, 0.96, 0.84, 0.25, '2026-12-23T00:00:01+00:00');
+                """
+            )
+            conn.commit()
+            conn.close()
+
+            repo = RepositorioSQLite(caminho_db)
+            salvas = repo.obter_metricas_execucao(1)
+            self.assertEqual([m["motor"] for m in salvas], ["motor_sas", "xgboost"])
+            for m in salvas:
+                self.assertNotIn("f1_score", m)
+                self.assertNotIn("roc_auc", m)
+                self.assertNotIn("pr_auc", m)
+
+            novo_id = repo.criar_execucao("simulacao_teste")
+            repo.registrar_metricas(
+                novo_id,
+                "xgboost",
+                CalculadorMetricas.calcular([0, 1], [0, 1]),
+                latencia_media_ms=0.04,
+            )
+            self.assertEqual(len(repo.obter_metricas_execucao(novo_id)), 1)
 
 
 if __name__ == "__main__":

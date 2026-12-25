@@ -6,9 +6,9 @@ from .coordenador import CallbackEventoAsync, CoordenadorMotores
 
 
 class ControladorSimulacao:
-    """Executa em paralelo Motor SAS, XGBoost e Random Forest sobre X_teste."""
+    """Executa em paralelo Motor SAS e Motor ML (XGBoost) sobre X_teste."""
 
-    SISTEMAS = ("motor_sas", "xgboost", "random_forest")
+    SISTEMAS = ("motor_sas", "xgboost")
     LIMITE_ALERTAS_AMOSTRA = 15
 
     def __init__(self, coordenador: CoordenadorMotores) -> None:
@@ -31,10 +31,6 @@ class ControladorSimulacao:
         self._hist_decisoes: dict[str, list[int]] = {
             nome: [] for nome in self.SISTEMAS
         }
-        self._hist_probs: dict[str, list[float]] = {
-            "xgboost": [],
-            "random_forest": [],
-        }
 
     def _resetar_contadores(self) -> None:
         self._posicao = 0
@@ -47,8 +43,6 @@ class ControladorSimulacao:
             self._hist_decisoes[nome].clear()
         self._disparos_sas.clear()
         self._hist_reais.clear()
-        self._hist_probs["xgboost"].clear()
-        self._hist_probs["random_forest"].clear()
 
     def _resumo_latencia(self) -> dict[str, float]:
         if self._posicao == 0:
@@ -229,26 +223,17 @@ class ControladorSimulacao:
 
         transacoes_dicts = fatia_X.to_dict(orient="records")
         decs_sas = motor_sas.avaliar_lote(transacoes_dicts)
-        decs_ml = motor_ml.avaliar_lote_todos(fatia_X)
-        decs_xgb = decs_ml["xgboost"]
-        decs_rf = decs_ml["random_forest"]
+        decs_xgb = motor_ml.avaliar_lote(fatia_X)
 
         pred_sas = [d.decisao for d in decs_sas]
         pred_xgb = [d.decisao for d in decs_xgb]
-        pred_rf = [d.decisao for d in decs_rf]
-        probs_xgb = [d.probabilidade for d in decs_xgb]
-        probs_rf = [d.probabilidade for d in decs_rf]
 
         self._acumuladores["motor_sas"].atualizar(reais, pred_sas)
         self._acumuladores["xgboost"].atualizar(reais, pred_xgb)
-        self._acumuladores["random_forest"].atualizar(reais, pred_rf)
 
         self._hist_reais.extend(reais)
         self._hist_decisoes["motor_sas"].extend(pred_sas)
         self._hist_decisoes["xgboost"].extend(pred_xgb)
-        self._hist_decisoes["random_forest"].extend(pred_rf)
-        self._hist_probs["xgboost"].extend(probs_xgb)
-        self._hist_probs["random_forest"].extend(probs_rf)
 
         registros_sql = []
         amostra_alertas = []
@@ -256,15 +241,12 @@ class ControladorSimulacao:
             tx = transacoes_dicts[offset]
             ds = decs_sas[offset]
             dx = decs_xgb[offset]
-            dr = decs_rf[offset]
             classe_real = reais[offset]
 
             self._acoes["motor_sas"][ds.acao.value] += 1
             self._acoes["xgboost"][dx.acao.value] += 1
-            self._acoes["random_forest"][dr.acao.value] += 1
             self._soma_latencia["motor_sas"] += ds.latencia_ms
             self._soma_latencia["xgboost"] += dx.latencia_ms
-            self._soma_latencia["random_forest"] += dr.latencia_ms
 
             for codigo in ds.regras_disparadas:
                 self._disparos_sas[codigo] = self._disparos_sas.get(codigo, 0) + 1
@@ -290,7 +272,7 @@ class ControladorSimulacao:
             )
             if (
                 len(amostra_alertas) < self.LIMITE_ALERTAS_AMOSTRA
-                and (ds.decisao == 1 or dx.decisao == 1 or dr.decisao == 1 or classe_real == 1)
+                and (ds.decisao == 1 or dx.decisao == 1 or classe_real == 1)
             ):
                 amostra_alertas.append(
                     {
@@ -301,8 +283,6 @@ class ControladorSimulacao:
                         "sas_regra_principal": ds.regra_principal,
                         "xgboost": dx.acao.value,
                         "xgb_prob": round(dx.probabilidade, 6),
-                        "random_forest": dr.acao.value,
-                        "rf_prob": round(dr.probabilidade, 6),
                     }
                 )
 
@@ -337,13 +317,10 @@ class ControladorSimulacao:
                 "processadas": self._posicao,
                 "fpr_sas": metricas_atuais["motor_sas"]["fpr"],
                 "fpr_xgboost": metricas_atuais["xgboost"]["fpr"],
-                "fpr_random_forest": metricas_atuais["random_forest"]["fpr"],
                 "precisao_sas": metricas_atuais["motor_sas"]["precisao"],
                 "precisao_xgboost": metricas_atuais["xgboost"]["precisao"],
-                "precisao_random_forest": metricas_atuais["random_forest"]["precisao"],
                 "recall_sas": metricas_atuais["motor_sas"]["recall"],
                 "recall_xgboost": metricas_atuais["xgboost"]["recall"],
-                "recall_random_forest": metricas_atuais["random_forest"]["recall"],
             },
             "amostra_alertas": amostra_alertas,
         }
@@ -360,11 +337,9 @@ class ControladorSimulacao:
         metricas_finais = {}
         repo = self._coordenador.repositorio
         for nome in self.SISTEMAS:
-            probs = self._hist_probs.get(nome)
             resultado = CalculadorMetricas.calcular(
                 self._hist_reais,
                 self._hist_decisoes[nome],
-                probabilidades=probs,
             )
             metricas_finais[nome] = resultado.para_dicionario()
             if self._execucao_id is not None:

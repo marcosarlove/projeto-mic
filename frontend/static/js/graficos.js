@@ -4,7 +4,7 @@
   const CORES = {
     sas: "#d93025",
     xgb: "#0b57d0",
-    rf: "#188038",
+    ok: "#188038",
     alerta: "#e37400",
     texto: "#1f1f1f",
     secundario: "#5f6368",
@@ -135,7 +135,7 @@
       const eixoX = serie.map((p) => p.processadas);
       chart.setOption(
         {
-          color: [CORES.sas, CORES.xgb, CORES.rf],
+          color: [CORES.sas, CORES.xgb],
           tooltip: {
             trigger: "axis",
             valueFormatter: (v) => `${Number(v).toFixed(3)}%`,
@@ -171,22 +171,12 @@
               data: serie.map((p) => Number((p.fpr_sas * 100).toFixed(4))),
             },
             {
-              name: "XGBoost",
+              name: "Motor ML (XGBoost)",
               type: "line",
               smooth: true,
               showSymbol: false,
               lineStyle: { width: 2.5 },
               data: serie.map((p) => Number((p.fpr_xgboost * 100).toFixed(4))),
-            },
-            {
-              name: "Random Forest",
-              type: "line",
-              smooth: true,
-              showSymbol: false,
-              lineStyle: { width: 2.5 },
-              data: serie.map((p) =>
-                Number((p.fpr_random_forest * 100).toFixed(4))
-              ),
             },
           ],
         },
@@ -204,7 +194,7 @@
       const eixoX = serie.map((p) => p.processadas);
       chart.setOption(
         {
-          color: [CORES.sas, CORES.xgb, CORES.rf, CORES.sas, CORES.xgb, CORES.rf],
+          color: [CORES.sas, CORES.xgb, CORES.sas, CORES.xgb],
           tooltip: {
             trigger: "axis",
             valueFormatter: (v) => `${Number(v).toFixed(2)}%`,
@@ -233,14 +223,14 @@
           },
           series: [
             {
-              name: "Prec. SAS",
+              name: "Precisão — Motor SAS",
               type: "line",
               smooth: true,
               showSymbol: false,
               data: serie.map((p) => Number((p.precisao_sas * 100).toFixed(2))),
             },
             {
-              name: "Prec. XGB",
+              name: "Precisão — Motor ML (XGBoost)",
               type: "line",
               smooth: true,
               showSymbol: false,
@@ -249,16 +239,7 @@
               ),
             },
             {
-              name: "Prec. RF",
-              type: "line",
-              smooth: true,
-              showSymbol: false,
-              data: serie.map((p) =>
-                Number((p.precisao_random_forest * 100).toFixed(2))
-              ),
-            },
-            {
-              name: "Rec. SAS",
+              name: "Deteção — Motor SAS",
               type: "line",
               smooth: true,
               showSymbol: false,
@@ -266,22 +247,12 @@
               data: serie.map((p) => Number((p.recall_sas * 100).toFixed(2))),
             },
             {
-              name: "Rec. XGB",
+              name: "Deteção — Motor ML (XGBoost)",
               type: "line",
               smooth: true,
               showSymbol: false,
               lineStyle: { type: "dashed", width: 2 },
               data: serie.map((p) => Number((p.recall_xgboost * 100).toFixed(2))),
-            },
-            {
-              name: "Rec. RF",
-              type: "line",
-              smooth: true,
-              showSymbol: false,
-              lineStyle: { type: "dashed", width: 2 },
-              data: serie.map((p) =>
-                Number((p.recall_random_forest * 100).toFixed(2))
-              ),
             },
           ],
         },
@@ -296,11 +267,11 @@
         chart.setOption(this._opcaoVazia("Sem ações acumuladas ainda"), true);
         return;
       }
-      const chaves = ["motor_sas", "xgboost", "random_forest"];
-      const nomes = ["Motor SAS", "XGBoost", "Random Forest"];
+      const chaves = ["motor_sas", "xgboost"];
+      const nomes = ["Motor SAS", "Motor ML (XGBoost)"];
       chart.setOption(
         {
-          color: [CORES.rf, CORES.alerta, CORES.sas],
+          color: [CORES.ok, CORES.alerta, CORES.sas],
           tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
           legend: {
             top: 4,
@@ -320,21 +291,21 @@
           },
           series: [
             {
-              name: "APPROVE",
+              name: "Aprovar (APPROVE)",
               type: "bar",
               barMaxWidth: 42,
               data: chaves.map((k) => (acoes[k] ? acoes[k].APPROVE : 0)),
               itemStyle: { borderRadius: [5, 5, 0, 0] },
             },
             {
-              name: "ALERT",
+              name: "Alertar (ALERT)",
               type: "bar",
               barMaxWidth: 42,
               data: chaves.map((k) => (acoes[k] ? acoes[k].ALERT : 0)),
               itemStyle: { borderRadius: [5, 5, 0, 0] },
             },
             {
-              name: "BLOCK",
+              name: "Bloquear (BLOCK)",
               type: "bar",
               barMaxWidth: 42,
               data: chaves.map((k) => (acoes[k] ? acoes[k].BLOCK : 0)),
@@ -384,65 +355,6 @@
       );
     }
 
-    atualizarImportancias(nomeModelo, lista) {
-      const chart = this._obter("grafico-importancias");
-      if (!chart) return;
-      if (!lista || lista.length === 0) {
-        chart.setOption(
-          this._opcaoVazia("Treine os motores para visualizar importâncias"),
-          true
-        );
-        return;
-      }
-      const ordenada = [...lista].slice(0, 10).reverse();
-      const corBarra = nomeModelo === "random_forest" ? CORES.rf : CORES.xgb;
-      chart.setOption(
-        {
-          color: [corBarra],
-          tooltip: {
-            trigger: "axis",
-            axisPointer: { type: "shadow" },
-            valueFormatter: (v) => `${Number(v).toFixed(2)}%`,
-          },
-          grid: { left: 74, right: 32, top: 18, bottom: 28 },
-          xAxis: {
-            type: "value",
-            splitLine: { lineStyle: { color: CORES.grade } },
-            axisLabel: {
-              color: CORES.secundario,
-              formatter: (v) => `${v}%`,
-            },
-          },
-          yAxis: {
-            type: "category",
-            data: ordenada.map((i) => i.atributo),
-            axisLine: { lineStyle: { color: CORES.grade } },
-            axisLabel: { color: CORES.texto, fontWeight: 500 },
-          },
-          series: [
-            {
-              name:
-                nomeModelo === "random_forest" ? "Random Forest" : "XGBoost",
-              type: "bar",
-              barMaxWidth: 22,
-              data: ordenada.map((i) =>
-                Number((Number(i.importancia) * 100).toFixed(3))
-              ),
-              itemStyle: { borderRadius: [0, 6, 6, 0] },
-              label: {
-                show: true,
-                position: "right",
-                color: CORES.secundario,
-                fontSize: 11,
-                formatter: (p) => `${p.value.toFixed(1)}%`,
-              },
-            },
-          ],
-        },
-        true
-      );
-    }
-
     atualizarAuditoriaRegras(lista) {
       const chart = this._obter("grafico-auditoria-regras");
       if (!chart) return;
@@ -455,7 +367,7 @@
       }
       chart.setOption(
         {
-          color: [CORES.rf, CORES.sas],
+          color: [CORES.ok, CORES.sas],
           tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
           legend: {
             top: 2,
@@ -475,14 +387,14 @@
           },
           series: [
             {
-              name: "Verdadeiros Positivos",
+              name: "Fraudes Detetadas (TP)",
               type: "bar",
               stack: "total",
               barMaxWidth: 42,
               data: lista.map((r) => r.verdadeiros_positivos),
             },
             {
-              name: "Falsos Positivos",
+              name: "Falsos Positivos (FP)",
               type: "bar",
               stack: "total",
               barMaxWidth: 42,

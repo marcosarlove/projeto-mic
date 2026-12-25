@@ -148,8 +148,8 @@ class CoordenadorMotores:
                 if self._motor_sas is not None
                 else None
             ),
-            "modelos_ml": (
-                self._motor_ml.descrever_modelos()
+            "modelo_ml": (
+                self._motor_ml.descrever_modelo()
                 if self._motor_ml is not None
                 else None
             ),
@@ -180,8 +180,6 @@ class CoordenadorMotores:
         self,
         loop: asyncio.AbstractEventLoop,
         ao_evento: CallbackEventoAsync,
-        estrategia_desbalanceamento: str,
-        criterio_calibracao: str,
     ) -> dict:
         inicio = time.perf_counter()
 
@@ -212,14 +210,10 @@ class CoordenadorMotores:
         if self._fabrica_treinador_ml is not None:
             treinador = self._fabrica_treinador_ml(
                 semente_aleatoria=self._config.semente_aleatoria,
-                estrategia_desbalanceamento=estrategia_desbalanceamento,
-                criterio_calibracao=criterio_calibracao,
             )
         else:
             treinador = TreinadorML(
                 semente_aleatoria=self._config.semente_aleatoria,
-                estrategia_desbalanceamento=estrategia_desbalanceamento,
-                criterio_calibracao=criterio_calibracao,
             )
 
         motor_ml = MotorML.treinar_e_criar(
@@ -260,14 +254,12 @@ class CoordenadorMotores:
             "resumo_base": resumo_base_dict,
             "resumo_estratificacao": dividido.resumo_estratificacao.para_dicionario(),
             "politicas_sas": motor_sas.listar_politicas(),
-            "modelos_ml": motor_ml.descrever_modelos(),
+            "modelo_ml": motor_ml.descrever_modelo(),
         }
 
     async def treinar_motores(
         self,
         ao_evento: CallbackEventoAsync,
-        estrategia_desbalanceamento: str = "pesos_classe",
-        criterio_calibracao: str = "recall_minimo",
     ) -> dict:
         if self._treinando:
             raise RuntimeError("Um treinamento ja esta em andamento")
@@ -283,8 +275,6 @@ class CoordenadorMotores:
                 self._executar_treino_sync,
                 loop,
                 ao_evento,
-                estrategia_desbalanceamento,
-                criterio_calibracao,
             )
         finally:
             self._treinando = False
@@ -303,12 +293,11 @@ class CoordenadorMotores:
     ) -> dict:
         motor_sas, motor_ml = self._exigir_pronto()
         dec_sas = motor_sas.avaliar(transacao)
-        decs_ml = motor_ml.avaliar_todos(transacao)
+        dec_xgb = motor_ml.avaliar(transacao)
 
         execucao_id = None
         if registrar_auditoria:
             execucao_id = self._repositorio.criar_execucao("avaliacao_unitaria")
-            xgb = decs_ml["xgboost"]
             registro = {
                 "indice_teste": None,
                 "tempo_transacao": float(transacao.get("Time", 0.0)),
@@ -320,10 +309,10 @@ class CoordenadorMotores:
                 "sas_regras_disparadas": list(dec_sas.regras_disparadas),
                 "sas_detalhes": [item.para_dicionario() for item in dec_sas.detalhes],
                 "sas_latencia_ms": dec_sas.latencia_ms,
-                "ml_modelo": xgb.modelo,
-                "ml_decisao": xgb.decisao,
-                "ml_probabilidade": xgb.probabilidade,
-                "ml_latencia_ms": xgb.latencia_ms,
+                "ml_modelo": dec_xgb.modelo,
+                "ml_decisao": dec_xgb.decisao,
+                "ml_probabilidade": dec_xgb.probabilidade,
+                "ml_latencia_ms": dec_xgb.latencia_ms,
             }
             self._repositorio.registrar_lote_avaliacoes(execucao_id, [registro])
             self._repositorio.finalizar_execucao(
@@ -331,15 +320,13 @@ class CoordenadorMotores:
                 total_processadas=1,
                 resumo={
                     "origem": "manual",
-                    "xgboost": xgb.para_dicionario(),
-                    "random_forest": decs_ml["random_forest"].para_dicionario(),
+                    "xgboost": dec_xgb.para_dicionario(),
                 },
             )
 
         return {
             "motor_sas": dec_sas.para_dicionario(),
-            "xgboost": decs_ml["xgboost"].para_dicionario(),
-            "random_forest": decs_ml["random_forest"].para_dicionario(),
+            "xgboost": dec_xgb.para_dicionario(),
             "execucao_id": execucao_id,
         }
 
@@ -357,29 +344,24 @@ class CoordenadorMotores:
             )
 
         decs_sas = motor_sas.avaliar_lote(transacoes)
-        decs_ml = motor_ml.avaliar_lote_todos(transacoes)
-        decs_xgb = decs_ml["xgboost"]
-        decs_rf = decs_ml["random_forest"]
+        decs_xgb = motor_ml.avaliar_lote(transacoes)
 
         contagens = {
             sistema: {"APPROVE": 0, "ALERT": 0, "BLOCK": 0}
-            for sistema in ("motor_sas", "xgboost", "random_forest")
+            for sistema in ("motor_sas", "xgboost")
         }
-        soma_lat = {"motor_sas": 0.0, "xgboost": 0.0, "random_forest": 0.0}
+        soma_lat = {"motor_sas": 0.0, "xgboost": 0.0}
         itens = []
         registros_sql = []
 
         for idx, tx in enumerate(transacoes):
             ds = decs_sas[idx]
             dx = decs_xgb[idx]
-            dr = decs_rf[idx]
 
             contagens["motor_sas"][ds.acao.value] += 1
             contagens["xgboost"][dx.acao.value] += 1
-            contagens["random_forest"][dr.acao.value] += 1
             soma_lat["motor_sas"] += ds.latencia_ms
             soma_lat["xgboost"] += dx.latencia_ms
-            soma_lat["random_forest"] += dr.latencia_ms
 
             if len(itens) < self.LIMITE_ITENS_RESPOSTA:
                 itens.append(
@@ -388,7 +370,6 @@ class CoordenadorMotores:
                         "montante": float(tx["Amount"]),
                         "motor_sas": ds.para_dicionario(),
                         "xgboost": dx.para_dicionario(),
-                        "random_forest": dr.para_dicionario(),
                     }
                 )
 
@@ -418,7 +399,7 @@ class CoordenadorMotores:
                 "acoes": contagens[sistema],
                 "latencia_media_ms": round(soma_lat[sistema] / total, 4),
             }
-            for sistema in ("motor_sas", "xgboost", "random_forest")
+            for sistema in ("motor_sas", "xgboost")
         }
 
         execucao_id = None
