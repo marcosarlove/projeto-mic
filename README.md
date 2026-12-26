@@ -41,7 +41,8 @@ O protótipo é composto por cinco módulos independentes, com ambientes virtuai
 | `frontend/` | Concluído | Servidor Flask isolado (`:8080`) com ponte WebSocket `/ws`, **5 vistas interativas** e **6 gráficos locais Apache ECharts** (100% offline) |
 | `testes/` | Concluído | `31` testes unitários e de integração do backend (`unittest`) |
 | `frontend/testes/` | Concluído | `12` testes unitários do servidor web e configuração do frontend (`unittest`) |
-| `files/` | Concluído | Base comprimida `.arff.gz`, pré-projeto (`.pdf`/`.txt`), `7` capturas oficiais, `9` PDFs individuais e o volume único consolidado (`330` pp.) |
+| `dataset/` | Concluído | Base pública comprimida `Credit Card Fraud Detection.arff.gz` |
+| `docs/` | Concluído | Artigos científicos de apoio, capturas oficiais do painel, documentação completa do sistema e relatório final de MIC |
 
 ---
 
@@ -51,7 +52,6 @@ Na execução oficial de **25 de dezembro de 2026**, o **backend** (`main.py`, W
 
 | Recurso | Especificação (Contabo Cloud VPS) |
 | :--- | :--- |
-| Endereço da instância | `185.183.54.206` |
 | Processamento | 4 vCPUs (`AMD EPYC`, `x86_64`) |
 | Memória RAM | 8 GB (`7,8 GiB` utilizáveis) |
 | Armazenamento | 100 GB SSD |
@@ -68,10 +68,10 @@ Na execução oficial de **25 de dezembro de 2026**, o **backend** (`main.py`, W
 
 ### 1. Restaurar a base de dados
 
-Como o ficheiro `.arff` original (~144 MB) ultrapassa o limite de 100 MB do GitHub, o repositório versiona `files/Credit Card Fraud Detection.arff.gz` (~65,6 MB) e ignora `*.arff` no `.gitignore`.
+Como o ficheiro `.arff` original (~144 MB) ultrapassa o limite de 100 MB do GitHub, o repositório versiona `dataset/Credit Card Fraud Detection.arff.gz` (~65,6 MB) e ignora `*.arff` no `.gitignore`.
 
 ```bash
-gunzip -k "files/Credit Card Fraud Detection.arff.gz"
+gunzip -k "dataset/Credit Card Fraud Detection.arff.gz"
 ```
 
 ### 2. Criar os ambientes virtuais isolados
@@ -115,7 +115,7 @@ ssh -fN -L 8080:localhost:8080 contabo
 # Conecta ao backend em 127.0.0.1:8765 (padrão)
 ./frontend/.venv/bin/python -m frontend --localhost
 
-# Conecta ao backend remoto predefinido (185.183.54.206:8765)
+# Conecta ao backend remoto predefinido (nome de servidor configurável em frontend/configuracao.py)
 ./frontend/.venv/bin/python -m frontend --remote
 
 # Serve em 0.0.0.0 e encaminha /ws para o backend local na mesma máquina
@@ -172,43 +172,14 @@ Principais conclusões (com **Taxa de Deteção idêntica de `89,80%`** nos dois
 
 ---
 
-## Documentação Completa (`files/`)
+## Documentação (`docs/`)
 
-Todos os documentos editoriais e as capturas oficiais encontram-se em `files/`:
-
-### Volume Único Consolidado (Recomendado)
-
-| Documento | Páginas | Conteúdo |
-| :--- | :---: | :--- |
-| **[Documentação Definitiva do Sistema - Projeto MIC.pdf](files/Documentação%20Definitiva%20do%20Sistema%20-%20Projeto%20MIC.pdf)** | **330** | **Obra definitiva completa:** capa institucional com logótipo ISAF, folha de rosto, elementos pré-textuais, **Sumário e Lista de Figuras clicáveis**, Capítulos 1–9 sequenciais, código-fonte integral (`7.169/7.169` linhas), **7 capturas reais do painel** no Capítulo 8 e preparação para a defesa |
-
-### Documentos Individuais e Pré-Projeto
-
-| Documento | Páginas | Conteúdo |
-| :--- | :---: | :--- |
-| [Projeto Final MIC.pdf](files/Projeto%20Final%20MIC.pdf) *(+ `.docx`, `.odt`, `.txt`)* | 23 | Relatório académico final de MIC (Fundamentação enxuta, Metodologia real, Discussão crítica, Cronograma, Orçamento e Anexo OpenML 1597) |
-| [Pré projeto MIC.pdf](files/Pré%20projeto%20MIC.pdf) | 27 | Documento base inicial de investigação |
-| [Guia do Dataset - Projeto MIC.pdf](files/Guia%20do%20Dataset%20-%20Projeto%20MIC.pdf) | 5 | Origem, estrutura e significado das colunas OpenML 1597 |
-| [Documentação do Motor SAS - Projeto MIC.pdf](files/Documentação%20do%20Motor%20SAS%20-%20Projeto%20MIC.pdf) | 36 | Teoria e código integral comentado de `motor_sas/` |
-| [Documentação do Módulo de Dados - Projeto MIC.pdf](files/Documentação%20do%20Módulo%20de%20Dados%20-%20Projeto%20MIC.pdf) | 38 | Leitura ARFF, divisão 80/20, métricas oficiais e SQLite WAL |
-| [Documentação do Motor ML - Projeto MIC.pdf](files/Documentação%20do%20Motor%20ML%20-%20Projeto%20MIC.pdf) | 26 | `RobustScaler`, XGBoost, limiares duplos e código integral |
-| [Documentação do Servidor e Coordenador - Projeto MIC.pdf](files/Documentação%20do%20Servidor%20e%20Coordenador%20-%20Projeto%20MIC.pdf) | 48 | Protocolo WebSocket, coordenador, simulador e `main.py` |
-| [Documentação do Frontend - Projeto MIC.pdf](files/Documentação%20do%20Frontend%20-%20Projeto%20MIC.pdf) | 107 | Arquitetura Flask + `/ws`, 6 gráficos ECharts e código integral |
-| [Documentação Completa do Sistema - Projeto MIC.pdf](files/Documentação%20Completa%20do%20Sistema%20-%20Projeto%20MIC.pdf) | 8 | Guia geral de arquitetura, motores, métricas oficiais e telas |
-| [Relatório de Resultados Experimentais - Projeto MIC.pdf](files/Relatório%20de%20Resultados%20Experimentais%20-%20Projeto%20MIC.pdf) | 5 | Evidência oficial de `25/12/2026`, impacto financeiro, regras e latência |
-| [Guia de Adequação do Trabalho Final e Defesa - Projeto MIC.pdf](files/Guia%20de%20Adequação%20do%20Trabalho%20Final%20e%20Defesa%20-%20Projeto%20MIC.pdf) | 5 | Alterações ao pré-projeto, correções, 12 perguntas de defesa e roteiro |
-
-### Capturas Oficiais do Painel (`files/`)
-
-| Ficheiro | Conteúdo |
+| Pasta | Conteúdo |
 | :--- | :--- |
-| [Captura 01 - Visao Geral e Treino Concluido.png](files/Captura%2001%20-%20Visao%20Geral%20e%20Treino%20Concluido.png) | Integridade da base (`284.807` tx), divisão `80/20` e treino em `13,75 s` |
-| [Captura 02 - Politicas SAS e Modelo ML Calibrado.png](files/Captura%2002%20-%20Politicas%20SAS%20e%20Modelo%20ML%20Calibrado.png) | Regras SAS `v1.0` e limiares calibrados do XGBoost (`1,40%` / `97,20%`) |
-| [Captura 03 - Simulacao Comparativo e Evolucao das Metricas.png](files/Captura%2003%20-%20Simulacao%20Comparativo%20e%20Evolucao%20das%20Metricas.png) | Conclusão (`56.962` tx, `-82,8%` FP) e curvas de `FPR`, Precisão e Deteção |
-| [Captura 04 - Simulacao Decisoes Disparos e Matrizes de Confusao.png](files/Captura%2004%20-%20Simulacao%20Decisoes%20Disparos%20e%20Matrizes%20de%20Confusao.png) | Decisões operacionais, disparos por regra SAS e duas matrizes 2×2 |
-| [Captura 05 - Simulacao Alertas do Ultimo Lote.png](files/Captura%2005%20-%20Simulacao%20Alertas%20do%20Ultimo%20Lote.png) | Casos reais divergentes nos alertas do último lote |
-| [Captura 06 - Auditoria Metricas Gravadas e Disparos SAS.png](files/Captura%2006%20-%20Auditoria%20Metricas%20Gravadas%20e%20Disparos%20SAS.png) | Métricas em SQLite WAL e gráfico *Disparos SAS (Fraudes vs. Falsos Positivos)* |
-| [Captura 07 - Auditoria Avaliacoes Individuais e Latencias.png](files/Captura%2007%20-%20Auditoria%20Avaliacoes%20Individuais%20e%20Latencias.png) | Registos individuais auditados e latências (`0,0090 ms` no XGBoost) |
+| [`docs/projeto_final/`](docs/projeto_final/) | Relatório final de MIC em quatro formatos editáveis e de leitura: [PDF](docs/projeto_final/Projeto%20Final%20MIC.pdf), [DOCX](docs/projeto_final/Projeto%20Final%20MIC.docx), [ODT](docs/projeto_final/Projeto%20Final%20MIC.odt) e [TXT](docs/projeto_final/Projeto%20Final%20MIC.txt) (`23` páginas) |
+| [`docs/sistema/`](docs/sistema/) | [Documentação Completa do Sistema](docs/sistema/Documenta%C3%A7%C3%A3o%20Completa%20do%20Sistema%20-%20Projeto%20MIC.pdf): arquitetura, módulos, código-fonte comentado, resultados e guia de defesa num único volume |
+| [`docs/artigos/`](docs/artigos/) | `8` artigos científicos usados na fundamentação teórica (acesso aberto ou cópias institucionais) |
+| [`docs/capturas/`](docs/capturas/) | `7` capturas oficiais do painel web na simulação de `25/12/2026` |
 
 ---
 
@@ -257,7 +228,12 @@ projeto-mic/
 │   ├── test_motor_ml.py
 │   ├── test_motor_sas.py
 │   └── test_servidor.py
-├── files/                                    # Dataset (.arff.gz), pré-projeto, 7 capturas, 9 PDFs individuais e volume definitivo (330 pp.)
+├── dataset/                                  # Base pública comprimida (.arff.gz)
+├── docs/                                     # Documentação do projeto
+│   ├── artigos/                              # Artigos científicos de apoio (PDF)
+│   ├── capturas/                             # Capturas oficiais do painel (PNG)
+│   ├── projeto_final/                        # Relatório final de MIC (PDF, DOCX, ODT, TXT)
+│   └── sistema/                              # Documentação completa do sistema (PDF)
 ├── artefactos/                               # Cache local de treino e auditoria.db (ignorado no Git)
 ├── .gitignore
 ├── LICENSE

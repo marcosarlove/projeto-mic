@@ -1025,7 +1025,7 @@
       ws_url: "ws://127.0.0.1:8765",
       usar_proxy_ws: false,
       host_local_padrao: "127.0.0.1",
-      ip_remoto_padrao: "185.183.54.206",
+      ip_remoto_padrao: "servidor-remoto.local",
       porta_ws_padrao: 8765,
     };
     global.painelMIC = new ControladorPainel(config);

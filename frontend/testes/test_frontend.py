@@ -23,8 +23,8 @@ class TestConfiguracaoFrontend(unittest.TestCase):
     def test_flag_remote_usa_ip_publico_padrao(self) -> None:
         cfg = ConfiguracaoFrontend.de_argumentos(["--remote"])
         self.assertEqual(cfg.modo, "remote")
-        self.assertEqual(cfg.ws_host, "185.183.54.206")
-        self.assertEqual(cfg.ws_url, "ws://185.183.54.206:8765")
+        self.assertEqual(cfg.ws_host, "servidor-remoto.local")
+        self.assertEqual(cfg.ws_url, "ws://servidor-remoto.local:8765")
 
     def test_sobrescrita_host_e_porta_em_remote(self) -> None:
         cfg = ConfiguracaoFrontend.de_argumentos(
@@ -109,7 +109,7 @@ class TestAplicacaoWebFrontend(unittest.TestCase):
         r_cfg_rem = self.cliente_remoto.get("/api/config")
         self.assertEqual(r_cfg_rem.status_code, 200)
         self.assertEqual(r_cfg_rem.get_json()["modo"], "remote")
-        self.assertEqual(r_cfg_rem.get_json()["ws_url"], "ws://185.183.54.206:8765")
+        self.assertEqual(r_cfg_rem.get_json()["ws_url"], "ws://servidor-remoto.local:8765")
 
         r_saude = self.cliente_remoto.get("/api/saude")
         self.assertEqual(r_saude.status_code, 200)

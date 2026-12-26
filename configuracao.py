@@ -14,11 +14,11 @@ class ConfiguracaoProjeto:
 
     @property
     def caminho_arff(self) -> Path:
-        return self.raiz_projeto / "files" / "Credit Card Fraud Detection.arff"
+        return self.raiz_projeto / "dataset" / "Credit Card Fraud Detection.arff"
 
     @property
     def caminho_arff_gz(self) -> Path:
-        return self.raiz_projeto / "files" / "Credit Card Fraud Detection.arff.gz"
+        return self.raiz_projeto / "dataset" / "Credit Card Fraud Detection.arff.gz"
 
     @property
     def dir_artefactos(self) -> Path:

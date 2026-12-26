@@ -206,7 +206,7 @@ Para proteger a identidade dos clientes e das lojas originais, os criadores da b
 
 2.3 Ambiente Computacional e Funcionamento do Protótipo
 
-Todo o sistema foi instalado e executado num servidor virtual em nuvem da Contabo (VPS com endereço 185.183.54.206), equipado com 4 processadores virtuais AMD EPYC, 8 GB de memória RAM, 100 GB de disco SSD, sistema Linux Debian 13 e linguagem Python 3.13.5.
+Todo o sistema foi instalado e executado num servidor virtual em nuvem da Contabo (VPS), equipado com 4 processadores virtuais AMD EPYC, 8 GB de memória RAM, 100 GB de disco SSD, sistema Linux Debian 13 e linguagem Python 3.13.5.
 
 O código desenvolvido pelo grupo está aberto para consulta em github.com/marcosarlove/projeto-mic e divide-se em duas partes que correm no mesmo servidor: o serviço principal que treina os motores, faz a simulação e guarda os resultados numa base local SQLite, e um painel visual em página web com gráficos interativos. O computador portátil do grupo foi usado apenas para ligar ao servidor por um túnel seguro SSH e acompanhar os gráficos no navegador.
 

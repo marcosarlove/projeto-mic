@@ -8,7 +8,7 @@ class ConfiguracaoFrontend:
     """Parametros de execucao do servidor web Flask e do destino WebSocket."""
 
     HOST_LOCAL_PADRAO = "127.0.0.1"
-    IP_REMOTO_PADRAO = "185.183.54.206"
+    IP_REMOTO_PADRAO = "servidor-remoto.local"
     PORTA_WS_PADRAO = 8765
     HOST_HTTP_PADRAO = "127.0.0.1"
     PORTA_HTTP_PADRAO = 8080
