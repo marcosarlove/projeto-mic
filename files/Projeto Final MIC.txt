@@ -84,7 +84,7 @@ II. METODOLOGIA	11
 III. APRESENTAÇÃO, ANÁLISE E DISCUSSÃO DOS RESULTADOS	14
 3.1 Comparação Geral entre os Dois Motores	14
 3.2 Bloqueios ao Cliente, Valor Financeiro e Falha das Regras Isoladas	15
-3.3 Discussão com os Autores: Vantagens, Desvantagens e Adoção nos Bancos	16
+3.3 Discussão dos Resultados	16
 CONCLUSÃO E RECOMENDAÇÕES	18
 REFERÊNCIAS BIBLIOGRÁFICAS	19
 APÊNDICE A – CRONOGRAMA DE ATIVIDADES	20
@@ -212,25 +212,23 @@ O código desenvolvido pelo grupo está aberto para consulta em github.com/marco
 
 2.4 Divisão dos Dados e Construção dos Dois Motores
 
-Depois de verificar que as 284.807 linhas estavam completas, dividimos a base mantendo a mesma proporção de fraudes em todas as partes: 80% das compras ficaram para a fase de treino e 20% ficaram totalmente guardadas de fora para o teste final. Dentro dos 80% de treino, o motor de Machine Learning separou ainda uma pequena parte interna de validação para afinar os seus níveis de alerta sem nunca espreitar os dados do teste final, como mostra a Tabela 1.
+Depois de verificar que as 284.807 linhas estavam completas, dividimos a base mantendo a mesma proporção de fraudes nas duas partes: 80% das compras ficaram para a fase de treino dos dois motores e 20% ficaram totalmente guardadas de fora para o teste final, como mostra a Tabela 1.
 
 Parte da Base	Fatia	Total	Legítimas	Fraudes	% Fraude	Para que Serviu
 Base completa	100%	284.807	284.315	492	0,1727%	Ficheiro original (48 horas)
-Treino do SAS	80%	227.845	227.451	394	0,1729%	Definir os limites das 5 regras
-Treino interno ML	64%	182.276	181.961	315	0,1728%	Ensinar as árvores do XGBoost
-Validação interna ML	16%	45.569	45.490	79	0,1734%	Acertar os cortes de alerta/bloqueio
-Teste final isolado	20%	56.962	56.864	98	0,1720%	Comparação justa entre os dois
+Conjunto de treino	80%	227.845	227.451	394	0,1729%	Treino e ajuste dos dois motores
+Conjunto de teste	20%	56.962	56.864	98	0,1720%	Comparação final entre os dois
 Tabela 1 - Divisão equilibrada da base de dados OpenML 1597 para treino e teste.
 
 O primeiro sistema, chamado Motor SAS, foi programado de raiz em Python para representar um motor tradicional de cinco regras fixas com três decisões possíveis: aprovar a compra (APPROVE), mandar para revisão humana (ALERT) ou bloquear na hora (BLOCK). Olhando apenas para os dados de treino, o sistema escolheu as nove colunas numéricas que mais mudam quando há fraude e fixou as cinco regras: SAS_R01 gera alerta para compras acima de 1.012,34; SAS_R02 bloqueia se um dos seis indicadores principais tiver um desvio muito forte; SAS_R03 bloqueia compras acima de 77,49 quando dois indicadores saem do normal; SAS_R04 bloqueia se três indicadores ficarem alterados ao mesmo tempo; e SAS_R05 gera alerta em compras pequeninas até 1,00 acompanhadas de dois indicadores fora do comum (típico teste de cartão roubado).
 
-O segundo sistema, chamado Motor ML (XGBoost), usou o algoritmo XGBoost com 200 árvores de decisão em fila. Antes do treino ajustámos a escala do tempo e do valor monetário para que números altos não distorcessem as contas e demos um peso maior aos erros cometidos nas fraudes, compensando o facto de elas serem muito raras sem inventar dados falsos. Por fim, na validação interna ficaram definidos os dois níveis de decisão: abaixo de 1,40% de risco a compra é aprovada, entre 1,40% e 97,20% segue como alerta para análise, e acima de 97,20% é bloqueada de imediato.
+O segundo sistema, chamado Motor ML (XGBoost), usou o algoritmo XGBoost com 200 árvores de decisão em fila. Antes do treino ajustámos a escala do tempo e do valor monetário para que números altos não distorcessem as contas e demos um peso maior aos erros cometidos nas fraudes, compensando o facto de elas serem muito raras sem inventar dados falsos. Por fim, no treino ficaram também definidos os dois níveis de decisão: abaixo de 1,40% de risco a compra é aprovada, entre 1,40% e 97,20% segue como alerta para análise, e acima de 97,20% é bloqueada de imediato.
 
 2.5 Como Foi Feita a Comparação e Limitações do Estudo
 
 Na simulação final, o servidor entregou as 56.962 compras do teste isolado, em 114 blocos de 500 compras, aos dois motores ao mesmo tempo. Contámos como alarme disparado toda compra que recebeu pedido de revisão (ALERT) ou bloqueio (BLOCK), comparando nos dois motores quantas fraudes reais foram apanhadas, quantos clientes honestos sofreram falsos positivos, a Taxa de Falsos Positivos (FPR), a Precisão, a Taxa de Deteção, o dinheiro legítimo afetado e a rapidez de resposta em milissegundos.
 
-Reconhecemos três limites naturais nesta experiência. Primeiro, os dados vêm de cartões europeus anonimizados, pois não existem bases abertas de transações bancárias angolanas. Segundo, o ficheiro cobre apenas dois dias seguidos e não identifica qual cartão pertence a qual cliente ao longo de meses. Terceiro, o nosso Motor SAS é uma recriação académica simples da lógica de regras fixas, e não o programa comercial completo usado dentro dos bancos ou da EMIS.
+Reconhecemos três limites naturais nesta experiência. Primeiro, os dados vêm de cartões europeus anonimizados, pois não existem bases abertas de transações bancárias angolanas. Segundo, o ficheiro cobre apenas dois dias seguidos (48 horas) e trata cada compra de forma isolada, sem identificar qual cartão pertence a qual cliente. Terceiro, o nosso Motor SAS é uma recriação académica simples da lógica de regras fixas, e não o programa comercial completo usado dentro dos bancos ou da EMIS.
 
 
 III. APRESENTAÇÃO, ANÁLISE E DISCUSSÃO DOS RESULTADOS
@@ -246,7 +244,7 @@ Tabela 2 - Resultado final dos dois motores nas 56.962 compras de teste (alarme 
 
 O ponto que torna a comparação tão clara na Tabela 2 é o empate na captura de golpes reais: tanto o Motor SAS como o Motor ML (XGBoost) apanharam 88 das 98 fraudes e deixaram escapar 10, alcançando exatamente os mesmos 89,80% de Taxa de Deteção. Com a mesma proteção garantida dos dois lados, toda a diferença aparece nos falsos alarmes: o Motor SAS errou contra 1.529 compras honestas (FPR de 2,689%), enquanto o XGBoost errou apenas contra 263 (FPR de 0,463%), o que representa menos 1.266 clientes incomodados sem razão e um corte de 82,80% nos falsos positivos.
 
-Na rotina de quem analisa alertas, essa diferença alivia muito o trabalho: a Precisão subiu de 5,44% nas regras fixas para 25,07% no Machine Learning. Em termos simples, no Motor SAS um funcionário teria de verificar cerca de 18 alertas para achar uma única fraude verdadeira, ao passo que no XGBoost cerca de 1 em cada 4 alertas abertos é mesmo fraude, respondendo ainda em menos de 0,01 milissegundos por compra. A Figura 1 mostra o painel no fim do teste, onde a linha azul de falsos positivos do XGBoost corre sempre muito abaixo da linha vermelha do Motor SAS.
+Na rotina de quem analisa alertas, essa queda nos erros alivia muito o trabalho: a Precisão subiu de 5,44% nas regras fixas para 25,07% no Machine Learning, o que mostra que uma fatia muito maior dos alertas gerados pelo XGBoost corresponde de facto a fraude verdadeira. A Figura 1 apresenta o painel no fim do teste, onde a linha azul de falsos positivos do XGBoost corre sempre muito abaixo da linha vermelha do Motor SAS.
 
 [Figura 1 - Ecrã de Simulação após as 56.962 compras de teste, mostrando a diferença constante entre os falsos positivos dos dois motores. — Ficheiro: Captura 03 - Simulacao Comparativo e Evolucao das Metricas.png]
 
@@ -269,7 +267,7 @@ O registo detalhado das cinco regras explica por que o Motor SAS errou tanto (Fi
 
 [Figura 2 - Quantidade de decisões por tipo, disparos de cada regra SAS e resumo final de acertos e erros. — Ficheiro: Captura 04 - Simulacao Decisoes Disparos e Matrizes de Confusao.png]
 
-3.3 Discussão com os Autores: Vantagens, Desvantagens e Adoção nos Bancos
+3.3 Discussão dos Resultados
 
 O fracasso da regra de valor alto (SAS_R01) quando atuou sozinha confirma na prática o que Dal Pozzolo et al. (2018) apontam sobre regras manuais: olhar apenas para uma ou duas informações com um limite fixo não chega para distinguir um cliente que fez uma compra cara de um criminoso.
 
