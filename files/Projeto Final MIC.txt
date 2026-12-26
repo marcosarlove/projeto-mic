@@ -1,0 +1,366 @@
+INSTITUTO SUPERIOR DE ADMINISTRAÇÃO E FINANÇAS
+
+
+CURSO DE INFORMÁTICA DE GESTÃO FINANCEIRA
+
+
+PROJECTO DE INVESTIGAÇÃO CIENTÍFICA
+
+
+O IMPACTO DO MACHINE LEARNING NA REDUÇÃO DE FALSOS POSITIVOS EM SISTEMAS DE DETECÇÃO DE FRAUDES BANCÁRIAS
+
+
+Prof.ª Dácia Joaquim
+
+
+Luanda, Dezembro de 2026
+
+================================================================================
+
+INSTITUTO SUPERIOR DE ADMINISTRAÇÃO E FINANÇAS
+
+CURSO DE INFORMÁTICA DE GESTÃO FINANCEIRA
+
+PROJECTO DE INVESTIGAÇÃO CIENTÍFICA
+
+O IMPACTO DO MACHINE LEARNING NA REDUÇÃO DE FALSOS POSITIVOS EM SISTEMAS DE DETECÇÃO DE FRAUDES BANCÁRIAS
+
+INTEGRANTES DO GRUPO
+N°	Nome do Estudante	Percentagem de Participação	Nota da Defesa	Nota Final
+260858	Aida Liula Misasso	100.00%		
+261556	Dallton Kayumba Kamalata	100.00%		
+260576	Dorivaldo Domingos Bravo	100.00%		
+262376	Estanislau Gárcia Saculembe	100.00%		
+260441	Marcos Santos Queta	100.00%		
+262061	Mónica Graça Capenda	100.00%		
+Classificação Total
+
+Grupo n° 7
+Turma: T3
+
+Luanda, Dezembro de 2026
+
+================================================================================
+
+DEDICATÓRIA
+
+Dedicamos este trabalho a Deus, por ser essencial em nossa vida, autor do nosso destino, nosso guia, socorro presente nas horas de angústia.
+
+LISTA DE SIGLAS E ABREVIATURAS
+
+AI / IA - Inteligência Artificial (Artificial Intelligence)
+ARFF - Attribute-Relation File Format (Formato de Ficheiro da Base de Dados)
+BAI - Banco Angolano de Investimentos
+BIR - Banco de Investimento Rural
+BNA - Banco Nacional de Angola
+BPC - Banco de Poupança e Crédito
+EMIS - Empresa Interbancária de Serviços
+FN - Falso Negativo (False Negative)
+FP - Falso Positivo (False Positive)
+FPR - Taxa de Falsos Positivos (False Positive Rate)
+ML - Machine Learning (Aprendizagem Automática)
+PCA - Análise de Componentes Principais (Principal Component Analysis)
+SAS - Statistical Analysis System (Motor de Regras Bancárias)
+SBA - Standard Bank de Angola
+SQLite - Sistema de Base de Dados Relacional Local para Auditoria
+SSH - Secure Shell (Protocolo de Túnel Seguro)
+TN - Verdadeiro Negativo (True Negative)
+TP - Verdadeiro Positivo (True Positive)
+ULB - Université Libre de Bruxelles
+VPS - Virtual Private Server (Servidor Virtual Privado)
+WS - WebSockets (Protocolo de Comunicação Bidirecional em Tempo Real)
+XGBoost - Extreme Gradient Boosting
+
+ÍNDICE DE ASSUNTOS
+
+DEDICATÓRIA	II
+LISTA DE SIGLAS E ABREVIATURAS	III
+INTRODUÇÃO	5
+I. FUNDAMENTAÇÃO TEÓRICA	8
+1.1 Deteção de Fraudes em Pagamentos e Sistemas Baseados em Regras	8
+1.2 Desequilíbrio dos Dados, Falsos Positivos e Limite da Triagem Humana	8
+1.3 Machine Learning Supervisionado e o Algoritmo XGBoost	9
+1.4 Matriz de Confusão e Indicadores de Avaliação	9
+II. METODOLOGIA	11
+2.1 Tipo e Abordagem de Pesquisa	11
+2.2 Universo, Amostra e Fontes de Dados	11
+2.3 Ambiente Computacional e Arquitetura Experimental	11
+2.4 Divisão dos Dados e Modelação dos Dois Motores	12
+2.5 Simulação, Tratamento dos Dados e Limitações Metodológicas	13
+III. APRESENTAÇÃO, ANÁLISE E DISCUSSÃO DOS RESULTADOS	14
+3.1 Desempenho Comparativo Global no Conjunto de Teste	14
+3.2 Decisões Operacionais, Impacto Financeiro e Diagnóstico das Regras	15
+3.3 Discussão Crítica: Ganhos, Limitações do ML e Realidade da Adoção Bancária	16
+CONCLUSÃO E RECOMENDAÇÕES	19
+REFERÊNCIAS BIBLIOGRÁFICAS	20
+APÊNDICE A – CRONOGRAMA DE ATIVIDADES	21
+APÊNDICE B – ORÇAMENTO DA REALIZAÇÃO DA PESQUISA	22
+ANEXO A – FICHA TÉCNICA DA BASE DE DADOS OPENML 1597	23
+
+================================================================================
+
+INTRODUÇÃO
+
+1. Contextualização da Investigação
+
+A digitalização rápida dos serviços bancários e dos pagamentos móveis em Angola facilitou o acesso da população ao sistema financeiro, mas trouxe consigo mais tentativas de fraude nas transações. Segundo dados públicos do Banco Angolano de Investimentos (2026), as perdas por fraude e risco operacional passaram de 727 milhões de Kwanzas em 2024 para 10,8 mil milhões em 2025. Esse salto obrigou o banco a recalibrar de urgência o seu motor SAS para dar vazão aos alertas pendentes. Também o Banco de Poupança e Crédito (2023) registou dezenas de milhões em prejuízos com transferências indevidas e clonagem de cartões entre 2021 e 2023.
+
+Estes casos mostram na prática os limites dos sistemas baseados apenas em regras fixas. Quando um banco aperta os critérios de bloqueio para travar perdas, o número de falsos positivos sobe, o cliente legítimo vê operações normais serem recusadas e a equipa interna fica sobrecarregada. Como a Política de Compliance do Banco de Investimento Rural (2026) obriga à revisão documental das operações sinalizadas, cada alarme falso consome tempo real de trabalho. Por isso, bancos como o Standard Bank de Angola (2025) começaram a preparar a passagem gradual para sistemas apoiados em Inteligência Artificial.
+
+2. Formulação do Problema Científico
+
+Para travar fraudes, os sistemas dos bancos usam regras fixas que disparam alertas a qualquer comportamento fora do padrão. O problema é que a maioria desses alertas são transações normais de clientes inocentes (falsos positivos). Isso cria dois problemas graves: irrita o cliente com bloqueios indevidos e afoga a equipa de conformidade do banco numa montanha de alertas manuais, o que acaba por dificultar a atenção às fraudes reais.
+
+3. Pergunta de Partida
+
+De que forma o Machine Learning pode reduzir os falsos positivos nos sistemas de detecção de fraudes bancárias, sem deixar o banco desprotegido contra fraudes reais?
+
+4. Hipótese de Investigação
+
+A utilização de modelos de Machine Learning reduz consideravelmente o bloqueio e o alerta de transações legítimas (falsos positivos) quando comparada aos sistemas de regras fixas, mantendo a capacidade de identificar fraudes verdadeiras.
+
+5. Delimitação do Tema
+
+A pesquisa concentra-se nos pagamentos eletrónicos do setor bancário angolano e divide-se em três limites:
+
+Temático: Uso de algoritmos supervisionados de Machine Learning para reduzir falsos positivos na monitorização de transações com cartão, deixando de fora as fraudes de balcão e as fraudes de crédito.
+
+Espacial: Bancos comerciais a operar em Angola sob as normas do Banco Nacional de Angola (BNA).
+
+Temporal: O período entre 2021 e 2026, marcado pela expansão dos canais digitais e dos pagamentos eletrónicos no país.
+
+6. Justificação e Relevância da Investigação
+
+Com o aumento dos pagamentos digitais em Angola, ficou mais visível o custo dos motores que dependem só de regras estáticas: muitos alarmes falsos geram horas perdidas em triagem manual e bloqueios injustos a clientes certos. Vale a pena estudar o Machine Learning neste contexto para verificar, com números concretos, se um modelo treinado consegue manter a captura de fraudes e cortar ao mesmo tempo os falsos positivos.
+
+Na prática, reduzir alertas inúteis poupa trabalho repetitivo às equipas internas e melhora o serviço prestado a quem usa o cartão todos os dias. Para os bancos, ajuda também a cumprir dentro do prazo os deveres de revisão e reporte exigidos pelo BNA. Do ponto de vista académico, o trabalho traz para a realidade estudada em Angola um teste experimental simples e fácil de repetir.
+
+7. Objectivos da Investigação
+
+Objectivo Geral:
+
+Analisar como o Machine Learning reduz os falsos positivos nos sistemas de detecção de fraudes bancárias.
+
+Objectivos Específicos:
+
+1. Compreender o funcionamento e os limites dos sistemas tradicionais de regras no setor bancário;
+2. Identificar os fatores que provocam os falsos positivos na rotina de análise dos bancos;
+3. Explicar o funcionamento da aprendizagem supervisionada e do algoritmo XGBoost na deteção de fraudes;
+4. Testar um protótipo experimental que compara o Machine Learning (XGBoost) às regras tradicionais (Motor SAS).
+
+8. Contributo e Originalidade da Investigação
+
+O contributo deste trabalho está em juntar os dados divulgados por bancos angolanos sobre perdas e conformidade a um teste prático entre dois motores construídos pelo próprio grupo. Mais do que olhar apenas para o total de fraudes apanhadas, o estudo mede quantos clientes inocentes deixam de ser bloqueados por engano e discute as razões práticas que levam muitos bancos a combinar regras e Machine Learning.
+
+
+I. FUNDAMENTAÇÃO TEÓRICA
+
+1.1 Deteção de Fraudes em Pagamentos e Sistemas Baseados em Regras
+
+Na proteção de pagamentos eletrónicos existem duas etapas diferentes: a prevenção e a deteção. Bolton e Hand (2002) explicam que a prevenção reúne as medidas usadas para impedir a burla à partida, tais como códigos PIN, palavras-passe, cartões com chip e limites de despesa. Como nenhuma barreira é infalível e quem comete fraudes muda de tática com o tempo, a deteção serve para identificar a operação ilícita logo depois de a prevenção falhar, num equilíbrio constante entre segurança e comodidade do cliente (Bolton & Hand, 2002). Dentro dos crimes financeiros revistos por Compagnino et al. (2025), a fraude em cartões e pagamentos digitais ocorre quando terceiros usam dados de pagamento sem autorização do titular para fazer compras ou movimentos financeiros.
+
+Durante décadas, os bancos fizeram essa vigilância através de sistemas baseados em regras fixas. Segundo Dal Pozzolo et al. (2018), esses sistemas funcionam com condições explícitas do tipo "SE acontecer determinada situação, ENTÃO aplicar uma ação", criadas manualmente por analistas a partir de fraudes já observadas no passado. Aparício et al. (2020) acrescentam que cada regra associa uma condição lógica a uma ordem concreta (aceitar a compra, gerar alerta para revisão ou recusar o pagamento), obedecendo a uma ordem de prioridade.
+
+Os motores de regras têm a vantagem de ser rápidos e fáceis de ler numa auditoria, mas sofrem de limitações conhecidas. Dal Pozzolo et al. (2018) observam que essas regras dependem da opinião de cada especialista, avaliam poucas variáveis de cada vez e só travam golpes que o banco já conhece. Quando surgem novos esquemas e a equipa vai somando regras umas por cima das outras, o sistema fica pesado de manter e empurra muitas compras legítimas para revisão humana (Aparício et al., 2020).
+
+1.2 Desequilíbrio dos Dados, Falsos Positivos e Limite da Triagem Humana
+
+A maior dificuldade matemática na deteção de fraudes vem do desequilíbrio extremo dos dados. Tanto Dal Pozzolo et al. (2018) como Compagnino et al. (2025) mostram que, no movimento diário de cartões, as compras legítimas são a grande maioria e as fraudes reais representam quase sempre menos de 1% do total. Como um gasto normal fora da rotina (uma despesa médica, uma viagem ou uma compra maior) pode parecer suspeito à primeira vista, limites rígidos confundem com frequência clientes normais com fraudadores (Compagnino et al., 2025).
+
+Na classificação em duas classes descrita por Sokolova e Lapalme (2009) e aplicada a cartões por Lucas e Jurgovsky (2020), há dois erros possíveis: o falso positivo (FP), quando uma operação legítima é marcada como suspeita ou bloqueada por engano; e o falso negativo (FN), quando uma fraude real passa sem alerta. Como os bancos processam milhares de compras legítimas todos os dias, basta uma pequena taxa de erro sobre essas compras para produzir centenas de alarmes falsos num único dia (Compagnino et al., 2025; Lucas & Jurgovsky, 2020).
+
+Esse volume de alarmes esbarra logo na capacidade de trabalho humano. Dal Pozzolo et al. (2018) e Carcillo et al. (2017) lembram que os bancos têm um número fixo de investigadores e orçamento controlado, pelo que só conseguem telefonar aos clientes e verificar uma pequena parte dos alertas por dia. Se a fila fica cheia de falsos positivos, a análise manual atrasa-se e fica mais cara, ao mesmo tempo que os bloqueios automáticos mal aplicados causam transtorno direto ao titular do cartão (Aparício et al., 2020; Bolton & Hand, 2002).
+
+1.3 Machine Learning Supervisionado e o Algoritmo XGBoost
+
+Para contornar a rigidez das regras escritas à mão, muitos estudos recorrem à aprendizagem automática supervisionada (supervised Machine Learning). Conforme definem Bolton e Hand (2002) e Compagnino et al. (2025), neste método o programa é treinado sobre um histórico de transações já identificadas como legítimas ou fraudulentas e aprende, a partir desses casos passados, a calcular uma pontuação de risco para cada nova operação. Em vez de olhar só para um limite fixo de valor, o modelo cruza dezenas de variáveis ao mesmo tempo e encontra combinações de sinais difíceis de escrever numa regra manual (Dal Pozzolo et al., 2018).
+
+Uma das formas mais eficazes de aprendizagem supervisionada baseia-se na combinação de árvores de decisão. Uma árvore isolada classifica os dados através de perguntas seguidas, mas pode errar ou colar-se demasiado aos exemplos de treino; juntar várias árvores num único modelo reduz essa fragilidade e dá previsões mais seguras (Compagnino et al., 2025). Seguindo essa ideia, Chen e Guestrin (2016) criaram o XGBoost (Extreme Gradient Boosting), um método que constrói árvores de decisão em sequência, onde cada árvore nova procura corrigir as falhas cometidas pelas anteriores. Os autores mostram que o algoritmo penaliza árvores demasiado complexas, gasta pouca memória e responde depressa mesmo em bases grandes, razão pela qual passou a ser muito usado na deteção de fraudes (Chen & Guestrin, 2016; Compagnino et al., 2025).
+
+1.4 Matriz de Confusão e Indicadores de Avaliação
+
+Quando há pouquíssimas fraudes na base, olhar para a percentagem global de acertos engana o avaliador: se 99,8% das transações forem normais, um sistema que aprove tudo sem verificar nada acertará 99,8% das vezes e deixará passar todas as burlas (Compagnino et al., 2025; Lucas & Jurgovsky, 2020). Por isso, os modelos são avaliados pela Matriz de Confusão (Tabela 1), uma grelha dois por dois que separa os resultados em quatro grupos: Verdadeiros Positivos (TP, fraudes apanhadas), Falsos Positivos (FP, compras normais barradas ou alertadas por erro), Verdadeiros Negativos (TN, compras normais aprovadas) e Falsos Negativos (FN, fraudes que escaparam) (Sokolova & Lapalme, 2009).
+
+Classe Real da Transação	Decisão: Normal (Aprovada)	Decisão: Suspeita (Alerta/Bloqueio)
+Legítima (Normal)	Verdadeiro Negativo (TN)	Falso Positivo (FP)
+Fraudulenta (Ilícita)	Falso Negativo (FN)	Verdadeiro Positivo (TP)
+Tabela 1 - Matriz de Confusão na avaliação de transações bancárias (com base em Sokolova & Lapalme, 2009; Lucas & Jurgovsky, 2020).
+
+Dessa tabela saem as três medidas usadas neste estudo (Sokolova & Lapalme, 2009; Compagnino et al., 2025). A Taxa de Falsos Positivos, FPR = FP / (FP + TN), indica que fatia das compras legítimas sofreu alarme indevido. A Precisão, TP / (TP + FP), mostra quantos dos alertas gerados eram realmente fraude. Já a Taxa de Deteção ou Sensibilidade (Recall), TP / (TP + FN), mede que proporção das fraudes reais foi intercetada. Como explicam Compagnino et al. (2025), subir ou descer o limiar de corte puxa a Precisão e a Taxa de Deteção em sentidos opostos; o desafio prático é baixar a FPR sem perder capacidade de deteção.
+
+
+II. METODOLOGIA
+
+2.1 Tipo e Abordagem de Pesquisa
+
+O trabalho seguiu uma abordagem quantitativa e aplicada, apoiada em pesquisa bibliográfica, documental e experimental. A escolha quantitativa deve-se ao facto de compararmos os dois sistemas através de contagens e taxas medidas diretamente sobre milhares de transações financeiras, de modo que qualquer pessoa possa repetir o teste e verificar os mesmos valores.
+
+A revisão bibliográfica serviu para estudar o funcionamento das regras fixas, o desequilíbrio dos dados, o limite das equipas de triagem, o algoritmo XGBoost e as medidas da matriz de confusão. A parte documental recolheu dados públicos de bancos angolanos para enquadrar o problema no país. Por último, a parte experimental consistiu em programar, calibrar e pôr a correr lado a lado o Motor SAS e o Motor ML (XGBoost) num servidor em nuvem.
+
+2.2 Universo, Amostra e Fontes de Dados
+
+O estudo enquadra-se na monitorização de pagamentos eletrónicos dos bancos comerciais em Angola sob supervisão do BNA, entre 2021 e 2026. Para o retrato documental do setor nacional foram consultados documentos oficiais abertos do Banco Angolano de Investimentos (BAI), do Banco de Poupança e Crédito (BPC), do Banco de Investimento Rural (BIR) e do Standard Bank de Angola (SBA).
+
+Nos testes de computador, como a lei do sigilo bancário não permite aos bancos fornecer extratos reais dos seus clientes, usámos a base pública Credit Card Fraud Detection (OpenML ID 1597), publicada pela Worldline e pela Université Libre de Bruxelles (Dal Pozzolo et al., 2018; Anexo A). O ficheiro reúne 284.807 compras reais com cartão feitas durante 48 horas, sem dados em falta: 284.315 (99,8273%) são operações legítimas e só 492 (0,1727%) são fraudes confirmadas. Para esconder dados pessoais, 28 colunas foram transformadas por PCA (V1 a V28), ficando visíveis apenas o tempo em segundos (Time), o valor da compra (Amount) e a classe real (Class).
+
+2.3 Ambiente Computacional e Arquitetura Experimental
+
+No pré-projeto tínhamos previsto separar o servidor na Google Cloud Platform de um painel web instalado no computador local. Na montagem final decidimos colocar tanto os motores como o servidor web juntos numa única instância Contabo Cloud VPS (IP 185.183.54.206), com 4 vCPUs AMD EPYC, 8 GB de RAM, 100 GB de disco SSD, sistema Debian GNU/Linux 13 e Python 3.13.5.
+
+O código completo do protótipo está publicado em github.com/marcosarlove/projeto-mic e usa dois ambientes virtuais separados para não misturar pacotes. O backend corre na porta local 8765 com numpy, pandas, scikit-learn, xgboost, websockets, joblib e sqlite3 (em modo WAL para guardar a auditoria sem travar a leitura). O painel visual corre em Flask na porta 8080 com ponte WebSocket (/ws) e gráficos locais em Apache ECharts, iniciado junto com o backend pelo comando python main.py --com-frontend. O portátil do grupo serviu apenas para ligar à VPS por túnel SSH (ssh -fN -L 8080:localhost:8080 contabo) e abrir o painel no navegador.
+
+2.4 Divisão dos Dados e Modelação dos Dois Motores
+
+Depois de carregar e conferir os 284.807 registos, dividimos a base de forma equilibrada com semente fixa (semente_aleatoria = 42): 80% ficaram para treino e 20% ficaram guardados para o teste final. Dentro dos 80% de treino, o módulo de Machine Learning reservou ainda uma fatia interna de validação para acertar os limiares de decisão sem olhar para os dados de teste, como mostra a Tabela 2.
+
+Partição	Proporção	Total	Legítimas	Fraudes	Taxa	Finalidade
+Base completa	100%	284.807	284.315	492	0,1727%	Conjunto original (48 h)
+Treino SAS	80%	227.845	227.451	394	0,1729%	Calibração das 5 regras SAS
+Treino interno ML	64%	182.276	181.961	315	0,1728%	Escala e treino do XGBoost
+Validação interna ML	16%	45.569	45.490	79	0,1734%	Ajuste dos limiares ALERT/BLOCK
+Teste isolado	20%	56.962	56.864	98	0,1720%	Comparação final cega
+Tabela 2 - Divisão estratificada oficial da base OpenML 1597 (semente = 42).
+
+O Motor SAS foi programado de raiz em Python puro, sem bibliotecas externas, para imitar com transparência um motor bancário de regras fixas com três ações: APPROVE (aprovar), ALERT (mandar para revisão) e BLOCK (bloquear na hora). Com base nas 227.845 compras de treino, o calibrador escolheu os nove indicadores mais ligados a fraude (seis críticos: V17, V14, V12, V10, V3 e V16; e três de apoio: V7, V11 e V4) e definiu cinco regras testadas em cada operação sem ler a coluna Class: SAS_R01 (Amount > 1.012,34 -> ALERT); SAS_R02 (um indicador crítico acima de 4,0 unidades de desvio -> BLOCK); SAS_R03 (Amount > 77,49 junto com 2 ou mais indicadores acima de 2,0 -> BLOCK); SAS_R04 (3 ou mais indicadores acima de 2,5 ao mesmo tempo -> BLOCK); e SAS_R05 (compra até 1,00 com pelo menos 2 indicadores acima de 2,0 -> ALERT).
+
+Do lado do Machine Learning decidimos manter apenas o XGBoost em comparação direta com o Motor SAS, sem algoritmos extras que desviassem o foco do trabalho. Ajustámos o escalonador RobustScaler apenas em Time e Amount nos 182.276 registos de treino interno e treinámos o XGBoost com 200 árvores em sequência (profundidade máxima 6). Para compensar a raridade das fraudes sem inventar transações artificiais, demos peso cerca de 578 vezes maior aos erros cometidos nas fraudes reais. Por fim, usámos os 45.569 registos da validação interna para fixar os dois cortes de probabilidade: 1,40% para gerar ALERT e 97,20% para aplicar BLOCK.
+
+2.5 Simulação, Tratamento dos Dados e Limitações Metodológicas
+
+No teste final, o coordenador enviou as 56.962 transações isoladas em 114 lotes de 500 compras aos dois motores ao mesmo tempo, atualizou os gráficos em direto no painel e gravou cada resposta na base SQLite. Nas contas da Matriz de Confusão (TP, FP, TN e FN) e das taxas FPR, Precisão e Taxa de Deteção, contámos como alarme toda compra marcada com ALERT ou BLOCK. Em paralelo, separámos a contagem dos bloqueios diretos (BLOCK), o valor financeiro atingido e o tempo médio de resposta por operação em milissegundos.
+
+O trabalho assume três limitações claras. Primeiro, os testes correram sobre uma base pública europeia anonimizada, já que o sigilo bancário impede o acesso a dados reais de clientes angolanos. Segundo, o ficheiro cobre apenas 48 horas e não traz número de cartão para acompanhar o histórico antigo de cada cliente. Terceiro, o nosso Motor SAS é um protótipo académico feito em Python para reproduzir a lógica de regras estáticas, e não o software comercial usado dentro dos bancos ou na rede EMIS.
+
+
+III. APRESENTAÇÃO, ANÁLISE E DISCUSSÃO DOS RESULTADOS
+
+3.1 Desempenho Comparativo Global no Conjunto de Teste
+
+O ensaio oficial foi executado a 25 de dezembro de 2026 na VPS Contabo. O treino e a calibração dos dois motores levaram 13,75 segundos e a simulação das 56.962 transações de teste isolado (56.864 legítimas e 98 fraudes) terminou em 28,17 segundos. A Tabela 3 resume os números finais registados na auditoria.
+
+Motor Avaliado	TP	FP	TN	FN	FPR	Precisão	Deteção	FP vs. SAS	Latência
+Motor SAS (5 regras)	88	1.529	55.335	10	2,689%	5,44%	89,80%	ref.	0,0105 ms
+Motor ML (XGBoost)	88	263	56.601	10	0,463%	25,07%	89,80%	-82,8%	0,0094 ms
+Tabela 3 - Comparação oficial no conjunto de teste isolado (56.962 transações; alarme = ALERT + BLOCK).
+
+O ponto de partida da Tabela 3 é que os dois sistemas apanharam exatamente o mesmo número de fraudes: 88 detetadas e 10 não detetadas em cada lado, o que dá 89,80% de Taxa de Deteção para ambos. Como nenhum motor perdeu capacidade de defesa, a diferença entre eles fica toda nos alarmes falsos. Para capturar essas 88 fraudes, o Motor SAS disparou 1.529 falsos positivos (FPR de 2,689%), enquanto o Motor ML (XGBoost) disparou 263 (FPR de 0,463%). São menos 1.266 compras legítimas perturbadas sem necessidade, uma queda de 82,80% nos falsos positivos (taxa FPR 5,8 vezes mais baixa).
+
+Para quem trabalha na triagem de alertas, essa queda muda o peso do dia a dia: a Precisão subiu de 5,44% no Motor SAS para 25,07% no XGBoost (4,61 vezes maior). Dito de forma simples, no motor de regras um analista teria de abrir cerca de 18 alertas para encontrar uma fraude real; com o XGBoost, cerca de 1 em cada 4 alertas analisados é mesmo fraude. O modelo respondeu também em menos tempo (0,0094 ms por compra) e ocupou só 197,4 KB em disco. A Figura 1 mostra o ecrã da simulação no fim do lote 114, onde se vê que a diferença entre as linhas de FPR dos dois motores se manteve firme durante toda a passagem dos dados.
+
+[Figura 1 - Painel de Simulação após as 56.962 transações de teste, com a evolução da FPR e da precisão dos dois motores. — Ficheiro: Captura 03 - Simulacao Comparativo e Evolucao das Metricas.png]
+
+3.2 Decisões Operacionais, Impacto Financeiro e Diagnóstico das Regras
+
+Quando separamos os pedidos enviados para revisão (ALERT) das compras recusadas na hora (BLOCK), percebe-se melhor o efeito direto sobre o cliente. A Tabela 4 detalha as três decisões ao longo do volume financeiro total do teste (5.072.061,46 unidades monetárias, divididas entre 5.061.416,53 em compras normais e 10.644,93 em fraudes).
+
+Motor e Decisão	Total	Legítimas	Fraudes	Volume Legítimo	Volume Fraude	Precisão da Faixa
+Motor SAS: APPROVE	55.345	55.335	10	3.861.457,24	1.193,62	-
+Motor SAS: ALERT	785	784	1	784.888,68	1,00	0,13%
+Motor SAS: BLOCK	832	745	87	415.070,61	9.450,31	10,46%
+XGBoost: APPROVE	56.611	56.601	10	4.988.685,35	1.822,71	-
+XGBoost: ALERT	269	257	12	72.593,15	2.398,50	4,46%
+XGBoost: BLOCK	82	6	76	138,03	6.423,72	92,68%
+Tabela 4 - Distribuição operacional (APPROVE, ALERT e BLOCK) e volume monetário legítimo impactado.
+
+Na faixa de bloqueio imediato (BLOCK), o Motor SAS travou 87 fraudes, mas recusou 745 compras legítimas (quase nove clientes certos bloqueados por cada burla travada, num total de 415.070,61 em pagamentos normais barrados). Já o XGBoost só aplicou BLOCK acima de 97,20% de risco estimado: travou 76 fraudes e bloqueou apenas 6 compras legítimas (menos 99,19% de bloqueios injustos, com 92,68% de acerto nos bloqueios e só 138,03 retidos em compras normais). As outras 12 fraudes apanhadas pelo modelo ficaram em ALERT para revisão, fechando as mesmas 88 fraudes detetadas. Juntando ALERT e BLOCK, o valor legítimo afetado por falsos positivos baixou de 1.199.959,29 (23,71% do dinheiro normal movimentado no teste) para 72.731,18 (1,44%, menos 93,94%).
+
+Os registos por regra mostram de onde vieram tantos alarmes falsos no Motor SAS (Figura 2). Sempre que disparou sozinha como regra principal, a regra de valor alto (SAS_R01, Amount > 1.012,34) falhou nas 494 vezes em que atuou: sinalizou 494 compras legítimas caras e zero fraudes. No total das 1.254 compras em que só uma regra isolada disparou, houve 1.251 falsos positivos para apenas 3 fraudes (0,24% de precisão); quando 3 regras dispararam juntas na mesma compra, a precisão subiu para 48,06%. Como avalia todas as colunas em conjunto, o XGBoost deixou passar normalmente 1.448 dos 1.529 falsos positivos criados pelo Motor SAS (94,70%).
+
+[Figura 2 - Decisões operacionais, disparos por regra SAS e matrizes de confusão no encerramento da simulação. — Ficheiro: Captura 04 - Simulacao Decisoes Disparos e Matrizes de Confusao.png]
+
+3.3 Discussão Crítica: Ganhos, Limitações do ML e Realidade da Adoção Bancária
+
+Estes números vão ao encontro do que Dal Pozzolo et al. (2018) e Aparício et al. (2020) descrevem sobre sistemas de regras: cortes fixos sobre uma ou duas variáveis, como o teto de valor em SAS_R01, não conseguem separar uma compra legítima alta de um ataque real. Numa base onde apenas 0,172% das operações são fraude, esse filtro rígido despejaria 1.617 casos sobre uma equipa humana que só consegue rever uma quota limitada de alertas por dia (Carcillo et al., 2017; Dal Pozzolo et al., 2018). Do outro lado, o resultado do XGBoost confirma a vantagem das árvores em sequência apresentada por Chen e Guestrin (2016), mas chama a atenção para um detalhe prático importante. No estudo de caso bancário relatado por Compagnino et al. (2025), um modelo em árvore aplicado com corte padrão deixou escapar 66% das fraudes. No nosso teste, o XGBoost só segurou 89,80% de deteção com poucos falsos positivos porque juntou pesos por classe no treino com dois limiares calibrados à parte para alerta (1,40%) e bloqueio (97,20%).
+
+Apesar dessa vantagem clara nos números do teste, seria um erro tratar o Machine Learning como uma solução perfeita ou achar que basta desligar as regras antigas. Na realidade, muitos bancos continuam até hoje a trabalhar sobretudo com motores de regras ou adiam a adoção de modelos preditivos por dificuldades bem concretas. A primeira é a falta de transparência, conhecida como problema da "caixa negra": Compagnino et al. (2025) e Lucas e Jurgovsky (2020) notam que, quando uma regra fixa trava um pagamento, o banco sabe dizer na hora ao cliente e ao supervisor qual condição disparou; já o resultado somado de 200 árvores não dá uma justificativa simples sem ferramentas extras de explicação, o que pesa bastante em auditorias regulatórias.
+
+Outro travão está nos próprios dados e na manutenção diária. Dal Pozzolo et al. (2018) recordam que, num banco real, a confirmação se uma compra foi mesmo fraude pode demorar dias ou semanas até o titular reclamar ou o analista fechar o caso, além das exigências legais de sigilo e proteção de dados apontadas por Compagnino et al. (2025). Mesmo depois de treinado, o modelo perde qualidade à medida que os hábitos dos clientes e os golpes mudam, o que obriga a ter equipa técnica especializada para vigiar e voltar a treinar o sistema (Compagnino et al., 2025; Lucas & Jurgovsky, 2020). Num motor tradicional, se surgir um golpe novo numa manhã, um analista de risco cria e ativa uma regra de bloqueio em poucos minutos, sem depender de novo treino. Compagnino et al. (2025) avisam ainda que modelos treinados sobre históricos distorcidos podem repetir vieses contra certos perfis de clientes, e trocar sistemas antigos já homologados envolve custo e risco operacional.
+
+Por tudo isso, Dal Pozzolo et al. (2018) e Aparício et al. (2020) mostram que os bancos modernos raramente deitam fora os motores de regras. Na prática bancária, predominam sistemas híbridos organizados por camadas: as regras fixas continuam ativas para cumprir normas legais, listas de bloqueio imediato e limites básicos, enquanto o modelo de Machine Learning entra como filtro de pontuação para cortar os falsos alarmes antes de os alertas chegarem à equipa humana de conformidade.
+
+
+CONCLUSÃO E RECOMENDAÇÕES
+
+Este trabalho procurou responder como o Machine Learning pode baixar os falsos positivos na monitorização de fraudes bancárias sem enfraquecer a captura de fraudes reais. A revisão da literatura, o levantamento documental de bancos em Angola e a simulação sobre 56.962 transações isoladas permitiram cumprir os quatro objetivos específicos traçados no início da pesquisa.
+
+Os dados do teste confirmaram a hipótese do estudo. Para a mesma captura de fraudes do Motor SAS (88 em 98 casos, ou 89,80%), o Motor ML com XGBoost cortou os falsos positivos de 1.529 para 263 (-82,80%), desceu a Taxa de Falsos Positivos de 2,689% para 0,463% e subiu a Precisão de 5,44% para 25,07%. Nos bloqueios diretos ao cliente (BLOCK), as compras legítimas recusadas por engano caíram de 745 para 6 (-99,19%), o que poupou mais de 93,9% do valor monetário legítimo afetado pelas regras fixas, com resposta média abaixo de 0,01 ms por operação.
+
+Por outro lado, o confronto com os autores deixou claro que o Machine Learning não substitui as regras tradicionais de um dia para o outro. A dificuldade de explicar decisões de centenas de árvores em auditorias, a demora para reunir dados confirmados sob sigilo bancário, a necessidade de retreinamento periódico e a rapidez com que uma regra manual trava um golpe recém-descoberto justificam por que tantas instituições mantêm sistemas de regras em operação.
+
+Para o setor bancário angolano, o caminho mais seguro passa por juntar as duas ferramentas de forma gradual: manter as regras obrigatórias de conformidade e colocar um modelo como o XGBoost a funcionar em paralelo para filtrar falsos alarmes e ordenar por risco a fila dos analistas, separando sempre um limiar baixo para revisão (ALERT) de um limiar muito rigoroso para bloqueio automático (BLOCK). Em estudos futuros, vale a pena testar este mesmo esquema em bases com vários meses de duração, histórico por cartão e métodos de explicação de cada alerta para facilitar a prestação de contas perante o BNA.
+
+
+REFERÊNCIAS BIBLIOGRÁFICAS
+
+Aparício, D., Barata, R., Bravo, J., Ascensão, J. T., & Bizarro, P. (2020). ARMS: Automated rules management system for fraud detection. arXiv:2002.06075. https://doi.org/10.48550/arXiv.2002.06075
+
+Banco Angolano de Investimentos. (2026). Prospecto de oferta pública de distribuição e admissão à negociação. Luanda: BAI.
+
+Banco de Investimento Rural. (2026). Política de compliance e prevenção ao branqueamento de capitais. Luanda: BIR.
+
+Banco de Poupança e Crédito. (2023). Relatório e contas 2023. Luanda: BPC.
+
+Bolton, R. J., & Hand, D. J. (2002). Statistical fraud detection: A review. Statistical Science, 17(3), 235–255. https://doi.org/10.1214/ss/1042727940
+
+Carcillo, F., Dal Pozzolo, A., Le Borgne, Y.-A., Caelen, O., Mazzer, Y., & Bontempi, G. (2017). SCARFF: A scalable framework for streaming credit card fraud detection with Spark. arXiv:1709.08920. https://doi.org/10.48550/arXiv.1709.08920
+
+Chen, T., & Guestrin, C. (2016). XGBoost: A scalable tree boosting system. In Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining (pp. 785–794). Association for Computing Machinery. https://doi.org/10.1145/2939672.2939785
+
+Compagnino, A. A., Maruccia, Y., Cavuoti, S., Riccio, G., Tutone, A., Crupi, R., & Pagliaro, A. (2025). An introduction to machine learning methods for fraud detection. Applied Sciences, 15(21), 11787. https://doi.org/10.3390/app152111787
+
+Dal Pozzolo, A., Boracchi, G., Caelen, O., Alippi, C., & Bontempi, G. (2018). Credit card fraud detection: A realistic modeling and a novel learning strategy. IEEE Transactions on Neural Networks and Learning Systems, 29(8), 3784–3797. https://doi.org/10.1109/TNNLS.2017.2736643
+
+Lucas, Y., & Jurgovsky, J. (2020). Credit card fraud detection using machine learning: A survey. arXiv:2010.06479. https://doi.org/10.48550/arXiv.2010.06479
+
+Sokolova, M., & Lapalme, G. (2009). A systematic analysis of performance measures for classification tasks. Information Processing & Management, 45(4), 427–437. https://doi.org/10.1016/j.ipm.2009.03.002
+
+Standard Bank de Angola. (2025). Relatório anual e contas 2025. Luanda: SBA.
+
+APÊNDICE A – CRONOGRAMA DE ATIVIDADES
+
+TAREFAS	NOV/26-1ª	NOV/26-2ª	NOV/26-3ª	NOV/26-4ª	DEZ/26-1ª	DEZ/26-2ª	DEZ/26-3ª	DEZ/26-4ª	JAN/27-1ª	JAN/27-2ª	JAN/27-3ª	JAN/27-4ª
+Escolha e delimitação do tema	[VERDE]	-	-	-	-	-	-	-	-	-	-	-
+Identificação da problemática	[VERDE]	[VERDE]	[VERDE]	[VERDE]	-	-	-	-	-	-	-	-
+Seleção dos elementos pré-textuais	[VERDE]	[VERDE]	[VERDE]	[VERDE]	-	-	-	-	-	-	-	-
+Seleção do conteúdo teórico	[VERDE]	[VERDE]	[VERDE]	[VERDE]	-	-	-	-	-	-	-	-
+Correção do pré-projeto	-	[VERDE]	[VERDE]	[VERDE]	-	-	-	-	-	-	-	-
+Revisão do pré-projeto	-	-	[VERDE]	[VERDE]	-	-	-	-	-	-	-	-
+Estruturação da metodologia	-	-	[VERDE]	[VERDE]	-	-	-	-	-	-	-	-
+Continuação e aprofundamento do levantamento no Google Académico	-	-	[VERDE]	[VERDE]	-	-	-	-	-	-	-	-
+Consolidação e finalização da fundamentação teórica	-	-	-	-	[VERDE]	[VERDE]	[VERDE]	[VERDE]	-	-	-	-
+Configuração do ambiente de execução na nuvem e estação local	-	-	-	-	-	[VERDE]	[VERDE]	[VERDE]	-	-	-	-
+Desenvolvimento do motor baseado em regras para comparação	-	-	-	-	-	[VERDE]	[VERDE]	[VERDE]	-	-	-	-
+Treino, ajuste e calibração do modelo	-	-	-	-	-	-	[VERDE]	[VERDE]	-	-	-	-
+Montagem do painel de visualização e integração final de todo o protótipo	-	-	-	-	-	-	[VERDE]	[VERDE]	-	-	-	-
+Execução comparativa entre os motores e consolidação dos resultados	-	-	-	-	-	-	-	[VERDE]	[VERDE]	-	-	-
+Revisão geral do projeto	-	-	-	-	-	-	-	[VERDE]	[VERDE]	[VERDE]	-	-
+Entrega do projeto e apresentação/defesa	-	-	-	-	-	-	-	-	-	-	[VERMELHO]	-
+
+Legenda: [VERDE] = Fase Concluída / Em Andamento | [VERMELHO] = Fase Planejada / A Realizar (apenas semana de entrega)
+
+APÊNDICE B – ORÇAMENTO DA REALIZAÇÃO DA PESQUISA
+
+Item de Despesa	Detalhamento	Quantidade	Valor Unitário (Médio)	Subtotal
+Transporte	Deslocação média nos encontros	6 membros x 8 encontros	2.000 kz	96.000 kz
+Alimentação	Contribuição média nos encontros	6 membros x 8 encontros	2.000 kz	96.000 kz
+Impressão e Encadernação	Entrega do pré-projeto e projeto final	6 membros x 2 entregas	1.000 kz	12.000 kz
+Acesso à Internet	Consumo acumulado de dados de internet para pesquisa e desenvolvimento	Período da Investigação	-	5.000 kz
+Total Geral	Soma de todos os itens	-	-	209.000 kz
+
+ANEXO A – FICHA TÉCNICA DA BASE DE DADOS OPENML 1597
+
+A tabela e o resumo de atributos abaixo apresentam a ficha técnica oficial do conjunto de dados público usado na parte experimental do trabalho, recolhido e publicado em parceria entre a processadora europeia Worldline e o Machine Learning Group da Université Libre de Bruxelles (ULB).
+
+Designação oficial	Credit Card Fraud Detection (ULB / Worldline)
+Repositório e identificador	OpenML - ID 1597 (https://www.openml.org/d/1597)
+Período e janela temporal	Setembro de 2013 - 48 horas contínuas (0 a 172.792 segundos)
+Volume total de registos	284.807 transações eletrónicas com cartão (0 valores nulos)
+Distribuição das classes	284.315 legítimas (99,8273%) e 492 fraudes confirmadas (0,1727%)
+Formato e dimensão bruta	Ficheiro ARFF (~144 MB descomprimido; 31 atributos por registo)
+Valores de montante (Amount)	Mínimo: 0,00 · Mediana: 22,00 · Média: 88,35 · Máximo: 25.691,16
+
+Atributo(s)	Tipo de Dado	Descrição Oficial na Base ULB / Worldline
+Time	Numérico contínuo (segundos)	Segundos decorridos entre cada operação e a primeira transação da base.
+V1 a V28	28 colunas numéricas reais	Componentes principais obtidos por transformação PCA para resguardar a identidade dos titulares e comerciantes.
+Amount	Numérico contínuo (monetário)	Valor financeiro da compra, utilizado nas regras de montante e no treino com pesos.
+Class	Binário (0 ou 1)	Rótulo real confirmado: 0 corresponde a compra legítima e 1 corresponde a fraude confirmada.

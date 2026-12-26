@@ -186,7 +186,8 @@ Todos os documentos editoriais e as capturas oficiais encontram-se em `files/`:
 
 | Documento | Páginas | Conteúdo |
 | :--- | :---: | :--- |
-| [Pré projeto MIC.pdf](files/Pré%20projeto%20MIC.pdf) | 27 | Documento base de investigação |
+| [Projeto Final MIC.pdf](files/Projeto%20Final%20MIC.pdf) *(+ `.docx`, `.odt`, `.txt`)* | 24 | Relatório académico final de MIC (Fundamentação enxuta, Metodologia real, Discussão crítica, Cronograma, Orçamento e Anexo OpenML 1597) |
+| [Pré projeto MIC.pdf](files/Pré%20projeto%20MIC.pdf) | 27 | Documento base inicial de investigação |
 | [Guia do Dataset - Projeto MIC.pdf](files/Guia%20do%20Dataset%20-%20Projeto%20MIC.pdf) | 5 | Origem, estrutura e significado das colunas OpenML 1597 |
 | [Documentação do Motor SAS - Projeto MIC.pdf](files/Documentação%20do%20Motor%20SAS%20-%20Projeto%20MIC.pdf) | 36 | Teoria e código integral comentado de `motor_sas/` |
 | [Documentação do Módulo de Dados - Projeto MIC.pdf](files/Documentação%20do%20Módulo%20de%20Dados%20-%20Projeto%20MIC.pdf) | 38 | Leitura ARFF, divisão 80/20, métricas oficiais e SQLite WAL |
