@@ -232,3 +232,6 @@ artefactos/
 *.db-shm
 *.sqlite
 *.sqlite3
+
+# Private defense study and audit guides (never publish to GitHub)
+estudo_defesa/
